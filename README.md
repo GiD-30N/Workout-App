@@ -1,0 +1,60 @@
+# Athlete 12
+
+A 12-week bodyweight athletic programme as an installable web app (PWA). It's built with React and Vite and deployed on Vercel.
+
+## Run it locally
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # production build in dist/
+```
+
+## Deploy on Vercel
+
+1. Go to vercel.com → **Add New → Project** → import `GiD-30N/Workout-App`.
+2. Vercel detects Vite automatically (build: `npm run build`, output: `dist`). Click **Deploy**.
+3. Every push to `main` redeploys.
+
+## Install on iPhone
+
+Open the Vercel URL in **Safari** → **Share** → **Add to Home Screen**. It opens full-screen and works offline.
+
+## How the code is organised
+
+```
+src/
+  data/            ← all programme content, no UI
+    sessions.js    ← the 6 sessions, exercises per phase (sets, reps, rest, timers), weeks table
+    library.js     ← how-to cards for every exercise
+    guides.js      ← long-form guides in Markdown (football, pelvic floor, nutrition…)
+    tests.js       ← fitness-test metrics, units, milestone targets, level thresholds
+  lib/
+    store.js       ← app state in localStorage + logs every app open
+    programme.js   ← "what do I do today?": start date → week → phase → session
+    date.js        ← date and time helpers (local time, durations)
+    sound.js       ← timer beeps (iOS needs a tap before audio works)
+  components/
+    Onboarding.jsx ← first-run intro (replayable from Help)
+    Today.jsx      ← today's session, week strip, swap session, log a match
+    Workout.jsx    ← live workout: elapsed clock, set buttons, warm-up and cool-down
+    Timers.jsx     ← rest/hold timer card + full-screen interval timer
+    TestForm.jsx   ← Day 0 / Week 4 / 8 / 12 test entry
+    Plan.jsx       ← weekly timetable per phase + 12-week progression
+    Library.jsx    ← searchable exercise library + detail sheet
+    Progress.jsx   ← weight chart, tests, weekly log, workout history, app opens
+    Help.jsx       ← guides, replay intro, backup/restore
+    ui.jsx         ← shared bits: icons, bottom sheet, markdown, badges
+```
+
+### Key ideas worth learning from this codebase
+
+- **Data is separate from UI.** To change the programme (for example, reps for Phase 2), edit `src/data/sessions.js`. You don't need to touch any component.
+- **Week and phase are calculated, not stored.** `dayPlan()` in `lib/programme.js` works out today's week from `startDate`, so the app never gets out of sync.
+- **Timers use end timestamps.** They store `endAt` instead of counting down with `setInterval`, so they stay correct if the phone locks or the tab sleeps.
+- **Time tracking.** `state.firstOpenAt`, `state.opens[]` (each open, or each return after 10+ minutes away), and every workout's `startedAt`, `endedAt` and `durationSec`.
+- **PWA.** `vite-plugin-pwa` generates the manifest and service worker. The iOS meta tags are in `index.html`.
+
+## Data
+
+Everything is saved in the browser's `localStorage` under the key `athlete12:v1`. Use **Help → Back up data** to export a JSON file, and **Restore** to import it on a new phone.

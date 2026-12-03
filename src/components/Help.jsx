@@ -1,0 +1,112 @@
+import { useRef, useState } from 'react'
+import { useStore, STORAGE_KEY } from '../lib/store'
+import { GUIDES } from '../data/guides'
+import { ymd } from '../lib/date'
+import { Icon, Md } from './ui'
+
+export default function Help({ guideId, setGuideId, onReplay }) {
+  const { state, replaceAll } = useStore()
+  const [msg, setMsg] = useState('')
+  const [confirmReset, setConfirmReset] = useState(false)
+  const fileRef = useRef(null)
+  const guide = GUIDES.find((g) => g.id === guideId)
+
+  const exportData = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `athlete12-backup-${ymd()}.json`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    setMsg('Backup downloaded. Save it to Files or iCloud.')
+  }
+
+  const importData = (e) => {
+    const f = e.target.files?.[0]
+    if (!f) return
+    f.text().then((t) => {
+      try {
+        const data = JSON.parse(t)
+        if (!data || typeof data !== 'object' || !('workouts' in data)) throw new Error('bad')
+        replaceAll(data)
+        setMsg('Backup restored.')
+      } catch {
+        setMsg('That file isn’t an Athlete 12 backup.')
+      }
+    })
+    e.target.value = ''
+  }
+
+  if (guide) {
+    return (
+      <div className="screen">
+        <button className="row muted small" style={{ marginBottom: 10 }} onClick={() => setGuideId(null)}>
+          <Icon name="back" size={18} /> Help
+        </button>
+        <div className="eyebrow">Guide</div>
+        <div className="h1" style={{ fontSize: 34, marginBottom: 16 }}>{guide.title}</div>
+        <Md>{guide.md}</Md>
+      </div>
+    )
+  }
+
+  return (
+    <div className="screen">
+      <div className="screen-head">
+        <div>
+          <div className="eyebrow">Guides & settings</div>
+          <div className="h1">Help</div>
+        </div>
+      </div>
+
+      <button className="card tap" style={{ marginBottom: 12, borderColor: 'var(--accent)' }} onClick={onReplay}>
+        <div className="row between">
+          <div>
+            <div className="h3">Replay the introduction</div>
+            <div className="muted small">How the app works, terms, install steps, start date</div>
+          </div>
+          <Icon name="play" />
+        </div>
+      </button>
+
+      <div className="stack">
+        {GUIDES.map((g) => (
+          <button key={g.id} className="card tap tight" onClick={() => setGuideId(g.id)}>
+            <div className="row">
+              <span style={{ fontSize: 22, width: 32 }}>{g.icon}</span>
+              <span className="h3 grow">{g.title}</span>
+              <Icon name="chevron" size={18} />
+            </div>
+          </button>
+        ))}
+      </div>
+
+      <div className="section-title"><span className="h2">Your data</span></div>
+      <div className="card stack">
+        <div className="small muted">Everything is stored on this phone only. Back up now and then — if you clear Safari data or change phones, restore from the file.</div>
+        <div className="row">
+          <button className="btn grow" onClick={exportData}>Back up data</button>
+          <button className="btn grow" onClick={() => fileRef.current?.click()}>Restore</button>
+          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={importData} />
+        </div>
+        {msg && <div className="small accent">{msg}</div>}
+        {confirmReset ? (
+          <div className="row">
+            <button className="btn grow" onClick={() => setConfirmReset(false)}>Cancel</button>
+            <button className="btn danger grow" onClick={() => { localStorage.removeItem(STORAGE_KEY); location.reload() }}>Erase everything</button>
+          </div>
+        ) : (
+          <button className="btn ghost danger" onClick={() => setConfirmReset(true)}>Reset all data</button>
+        )}
+      </div>
+
+      <div className="section-title"><span className="h2">Install on iPhone</span></div>
+      <div className="card small">
+        Open the site in <b>Safari</b> → tap <b>Share</b> → <b>Add to Home Screen</b> → <b>Add</b>. It opens full-screen and works offline.
+      </div>
+      <p className="muted tiny" style={{ textAlign: 'center', marginTop: 22 }}>Athlete 12 · built for Gideon</p>
+    </div>
+  )
+}
+

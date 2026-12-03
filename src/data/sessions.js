@@ -1,0 +1,198 @@
+// Each exercise stores one value per phase: [Phase 1, Phase 2, Phase 3].
+// sets  = number of set checkboxes shown in workout mode
+// rest  = rest-timer length in seconds after each set
+// hold  = (optional) seconds per set for timed holds — starts a hold timer
+// interval = (optional) work/rest timer config per phase
+// lib   = id in library.js for the how-to card
+
+export const SESSIONS = {
+  lowerA: {
+    id: 'lowerA',
+    title: 'Lower A',
+    subtitle: 'Strength',
+    focus: 'Quads, glutes, adductors, calves',
+    tag: 'Build',
+    minutes: '50–60',
+    pelvic: 'full',
+    exercises: [
+      { lib: 'squat', type: 'Build', names: ['Tempo squat', '1.5-rep squat', 'Shrimp squat or assisted pistol'], dose: ['3 × 12–20, tempo 3-1-1', '4 × 10–15', '4 × 5–8/leg'], sets: [3, 4, 4], rest: [90, 90, 120] },
+      { lib: 'splitSquat', type: 'Build', names: ['Split squat', 'Bulgarian split squat', 'Deficit Bulgarian split squat'], dose: ['3 × 8–12/leg', '3 × 8–12/leg, tempo 3-1-1', '4 × 8–12/leg, 1.5 reps'], sets: [3, 3, 4], rest: [90, 90, 90] },
+      { lib: 'cossack', type: 'Build + Mobility', names: ['Cossack squat', 'Cossack squat', 'Cossack squat, 2 s pause'], dose: ['2 × 6/side', '3 × 8/side', '3 × 8/side, 2 s pause'], sets: [2, 3, 3], rest: [60, 60, 60] },
+      { lib: 'wallSit', type: 'Endure', names: ['Wall sit', 'Wall sit', 'Wall sit'], dose: ['3 × 30–45 s', '3 × 45–60 s', '3 × 60–90 s'], sets: [3, 3, 3], rest: [60, 60, 60], hold: [40, 50, 75] },
+      { lib: 'calf', type: 'Build', names: ['Single-leg calf raise on a step', 'Single-leg calf raise, 2 s pause at top', 'Single-leg calf raise, 2 s stretch at bottom'], dose: ['3 × 12–15/leg', '4 × 12–20/leg', '4 × 15–20/leg'], sets: [3, 4, 4], rest: [50, 50, 50] },
+      { lib: 'plank', type: 'Build (core)', names: ['Side plank', 'Side plank', 'Side plank, top leg raised'], dose: ['3 × 20–30 s/side', '3 × 30–45 s/side', '3 × 30–45 s/side'], sets: [3, 3, 3], rest: [45, 45, 45], hold: [25, 40, 40] },
+      { lib: 'pelvic', type: 'Prehab', names: ['Pelvic floor: full set', 'Pelvic floor: full set', 'Pelvic floor: full set'], dose: ['See Guide → Pelvic floor', 'See Guide → Pelvic floor', 'See Guide → Pelvic floor'], sets: [1, 1, 1], rest: [0, 0, 0] },
+    ],
+  },
+  upperA: {
+    id: 'upperA',
+    title: 'Upper A',
+    subtitle: 'Push',
+    focus: 'Chest, shoulders, triceps, core',
+    tag: 'Build',
+    minutes: '50–60',
+    pelvic: null,
+    exercises: [
+      { lib: 'pushup', type: 'Build', names: ['Push-up', 'Decline push-up (feet on bed)', 'Archer push-up'], dose: ['3 × 8–15', '4 × 8–12', '4 × 5–8/side'], sets: [3, 4, 4], rest: [90, 120, 120] },
+      { lib: 'pike', type: 'Build (shoulders)', names: ['Pike push-up', 'Feet-elevated pike push-up', 'Wall handstand push-up negatives'], dose: ['3 × 6–10', '4 × 6–10', '4 × 3–5 (5 s lowering)'], sets: [3, 4, 4], rest: [120, 120, 120] },
+      { lib: 'pushup', type: 'Build → Power', names: ['Wide push-up', 'Deficit push-up (hands on two chairs)', 'Clap push-up'], dose: ['3 × 10–15', '3 × 8–12, tempo 3-1-1', '4 × 4–6 explosive'], sets: [3, 3, 4], rest: [90, 90, 120] },
+      { lib: 'dips', type: 'Build (triceps)', names: ['Chair dips, knees bent', 'Chair dips, legs straight', 'Chair dips, feet elevated'], dose: ['3 × 8–12', '3 × 10–15', '3 × 10–15, tempo 3-0-1'], sets: [3, 3, 3], rest: [90, 90, 90] },
+      { lib: 'pushup', type: 'Build (triceps)', names: ['Diamond push-up', 'Diamond push-up', 'Diamond push-up, tempo 3-1-1'], dose: ['3 × 6–10 (knees allowed)', '3 × 8–12', '3 × 8–12'], sets: [3, 3, 3], rest: [75, 75, 75] },
+      { lib: 'plank', type: 'Build (core)', names: ['Plank', 'Long-lever plank', 'RKC plank (max tension)'], dose: ['3 × 30–45 s', '3 × 45–60 s', '3 × 20–30 s'], sets: [3, 3, 3], rest: [45, 45, 45], hold: [40, 50, 25] },
+      { lib: 'hollow', type: 'Build (core)', names: ['Dead bug', 'Hollow hold', 'Hollow rocks'], dose: ['3 × 8/side', '3 × 20–30 s', '3 × 15–20'], sets: [3, 3, 3], rest: [45, 45, 45] },
+    ],
+  },
+  athletic: {
+    id: 'athletic',
+    title: 'Athletic',
+    subtitle: 'Speed & Power',
+    focus: 'Sprints, agility, jumps, intervals',
+    tag: 'Power + Endure',
+    minutes: '50–60',
+    pelvic: null,
+    intro:
+      'Outdoors on a flat field or quiet road. Do the warm-up plus the sprint drills (Guide → Football). Jumps and sprints first while fresh, conditioning last. Rest fully between sprint reps — quality over fatigue.',
+    noSpace:
+      'No space outdoors? Replace sprints, shuttles and intervals with: high knees 6 × 15 s fast / 45 s rest, fast feet in place 6 × 10 s, then burpee intervals (P1: 8 × 20 s on / 40 s off · P2: 10 × 30/30 · P3: 12 × 30/30 with tuck jumps).',
+    exercises: [
+      { lib: 'drills', type: 'Technique', names: ['Sprint drills', 'Sprint drills', 'Sprint drills'], dose: ['A-march, A-skip, B-skip, wall drive, 2 build-ups', 'Same, 8–10 min', 'Same, 8–10 min'], sets: [1, 1, 1], rest: [0, 0, 0] },
+      { lib: 'pogo', type: 'Power', names: ['Pogo hops', 'Pogo hops', 'Single-leg pogos'], dose: ['3 × 15', '3 × 20', '3 × 10/leg'], sets: [3, 3, 3], rest: [60, 60, 60] },
+      { lib: 'jumps', type: 'Power', names: ['Standing broad jump', 'Standing broad jump', '3 consecutive broad jumps'], dose: ['3 × 3', '4 × 3', '4 × 3 (each rep = 3 jumps)'], sets: [3, 4, 4], rest: [90, 90, 90] },
+      { lib: 'lateralBound', type: 'Power + Balance', names: ['Lateral bound (stick 2 s)', 'Lateral bound', 'Continuous lateral bounds'], dose: ['3 × 4/side', '3 × 5/side', '3 × 6/side'], sets: [3, 3, 3], rest: [75, 75, 75] },
+      { lib: 'jumps', type: 'Power', names: ['Squat jump', 'Tuck jump', 'Alternating split-squat jump'], dose: ['3 × 5', '3 × 5', '3 × 6/leg'], sets: [3, 3, 3], rest: [90, 90, 90] },
+      { lib: 'sprint', type: 'Power (speed)', names: ['Acceleration sprints', 'Acceleration sprints', 'Sprints + flying 20s'], dose: ['6 × 10 m at 90%', '6 × 20 m at 95%', '4 × 20 m + 4 flying 20 m'], sets: [6, 6, 8], rest: [75, 90, 90] },
+      { lib: 'shuttle', type: 'Power (agility)', names: ['5-10-5 shuttle', '5-10-5 shuttle', 'Reactive shuttle (friend points)'], dose: ['4 reps at 80%', '6 reps at 95%', '6 reps reactive'], sets: [4, 6, 6], rest: [75, 75, 75] },
+      {
+        lib: 'intervals', type: 'Endure',
+        names: ['Short intervals 15/45', 'Norwegian 4×4', 'Repeated-sprint sets'],
+        dose: ['8 × (15 s fast run / 45 s walk)', '4 × 4 min at RPE 8, 3 min easy jog between', '2 sets of 6 × 30 m sprint, starting every 25 s, 4 min between sets'],
+        sets: [1, 1, 1], rest: [0, 0, 0],
+        interval: [
+          { sets: 1, rounds: 8, work: 15, rest: 45, setRest: 0, workLabel: 'Fast run', restLabel: 'Walk' },
+          { sets: 1, rounds: 4, work: 240, rest: 180, setRest: 0, workLabel: 'Hard — RPE 8', restLabel: 'Easy jog' },
+          { sets: 2, rounds: 6, work: 25, rest: 0, setRest: 240, workLabel: 'Sprint 30 m + walk back', restLabel: 'Recover' },
+        ],
+      },
+    ],
+  },
+  upperB: {
+    id: 'upperB',
+    title: 'Upper B',
+    subtitle: 'Pull & Arms',
+    focus: 'Back, rear delts, biceps, core',
+    tag: 'Build',
+    minutes: '45–55',
+    pelvic: 'full',
+    intro: 'Table rows: use a heavy, sturdy table that won’t tip (test it first). Never a plastic table.',
+    exercises: [
+      { lib: 'tableRow', type: 'Build (back)', names: ['Table row, knees bent', 'Table row, legs straight', 'Table row, feet elevated'], dose: ['3 × 6–10', '4 × 8–12, 3 s lowering', '4 × 8–12, 3 s lowering'], sets: [3, 4, 4], rest: [120, 120, 120] },
+      { lib: 'towelRow', type: 'Build (back + biceps)', names: ['Towel door row', 'Underhand table row', 'Underhand row, 3 s hold at top'], dose: ['3 × 10–12', '3 × 8–12', '3 × 8–10'], sets: [3, 3, 3], rest: [90, 90, 90] },
+      { lib: 'ytw', type: 'Build (rear delts)', names: ['Prone Y-T-W raise', 'Prone Y-T-W raise', 'Prone Y-T-W raise, 2 s hold'], dose: ['2 × 6 each letter', '3 × 8 each', '3 × 10 each'], sets: [2, 3, 3], rest: [45, 45, 45] },
+      { lib: 'snowAngel', type: 'Build (upper back)', names: ['Reverse snow angel', 'Reverse snow angel', 'Reverse snow angel, slow'], dose: ['3 × 10', '3 × 12', '3 × 15'], sets: [3, 3, 3], rest: [45, 45, 45] },
+      { lib: 'towelCurl', type: 'Build (biceps)', names: ['Towel curl iso at 90°', '3-position towel iso', 'Self-resisted one-arm curl'], dose: ['3 × 20 s hold', '3 × (10 s low, mid, high)', '3 × 8/arm, 4 s each way'], sets: [3, 3, 3], rest: [60, 60, 60], hold: [20, 30, 0] },
+      { lib: 'superman', type: 'Build (lower back)', names: ['Superman hold', 'Back extension, 2 s hold', 'Back extension + hold'], dose: ['3 × 20 s', '3 × 12', '3 × 15 + 30 s hold'], sets: [3, 3, 3], rest: [45, 45, 45], hold: [20, 0, 0] },
+      { lib: 'legRaise', type: 'Build (abs)', names: ['Lying leg raise', 'Slow leg raise (3 s down)', 'V-up'], dose: ['3 × 8–12', '3 × 12–15', '3 × 10–12'], sets: [3, 3, 3], rest: [60, 60, 60] },
+      { lib: 'pelvic', type: 'Prehab', names: ['Pelvic floor: full set', 'Pelvic floor: full set', 'Pelvic floor: full set'], dose: ['See Guide → Pelvic floor', 'See Guide → Pelvic floor', 'See Guide → Pelvic floor'], sets: [1, 1, 1], rest: [0, 0, 0] },
+    ],
+  },
+  lowerB: {
+    id: 'lowerB',
+    title: 'Lower B',
+    subtitle: 'Posterior Chain',
+    focus: 'Hamstrings, glutes, single-leg, injury-proofing',
+    tag: 'Build + Prehab',
+    minutes: '50–60',
+    pelvic: null,
+    intro: 'Hamstring and injury-proofing day. Nordic curls and Copenhagen planks are two of the best-evidenced exercises against football hamstring and groin injuries.',
+    exercises: [
+      { lib: 'bridge', type: 'Build', names: ['Glute bridge, 2 s squeeze', 'Single-leg glute bridge', 'Single-leg hip thrust (shoulders on sofa)'], dose: ['3 × 15', '3 × 10–12/leg', '4 × 10–12/leg'], sets: [3, 3, 4], rest: [75, 75, 75] },
+      { lib: 'nordic', type: 'Build + Prehab', names: ['Nordic curl negatives', 'Nordic hamstring curl', 'Nordic curl, 5 s lowering'], dose: ['2 × 3–5', '3 × 4–6', '3 × 6–8'], sets: [2, 3, 3], rest: [120, 120, 120] },
+      { lib: 'sldl', type: 'Build + Balance', names: ['Single-leg RDL (fingertips on wall)', 'Single-leg RDL, tempo 3-1-1', 'Single-leg RDL (backpack if available)'], dose: ['3 × 8/leg', '3 × 10/leg', '3 × 12/leg'], sets: [3, 3, 3], rest: [60, 60, 60] },
+      { lib: 'stepUp', type: 'Build', names: ['Step-up (knee-height chair or stair)', 'Step-up, 3 s lowering', 'Explosive step-up'], dose: ['3 × 8–10/leg', '3 × 10–12/leg', '3 × 8/leg'], sets: [3, 3, 3], rest: [75, 75, 75] },
+      { lib: 'copenhagen', type: 'Prehab (groin)', names: ['Copenhagen plank, knee on chair', 'Copenhagen plank, knee on chair', 'Copenhagen plank, foot on chair'], dose: ['3 × 15 s/side', '3 × 20–30 s/side', '3 × 20–30 s/side'], sets: [3, 3, 3], rest: [45, 45, 45], hold: [15, 25, 25] },
+      { lib: 'calf', type: 'Build + Prehab', names: ['Bent-knee calf raise + tibialis raise', 'Bent-knee calf raise + tibialis raise', 'Single-leg bent-knee calf raise + tibialis raise'], dose: ['3 × 15–20 each', '3 × 20 each', '3 × 15/leg + 3 × 20 tib'], sets: [3, 3, 3], rest: [45, 45, 45] },
+      { lib: 'balance', type: 'Prehab', names: ['Single-leg balance', 'Single-leg balance, eyes closed', 'Balance on pillow with head turns'], dose: ['3 × 30 s/leg', '3 × 30 s/leg', '3 × 30 s/leg'], sets: [3, 3, 3], rest: [15, 15, 15], hold: [30, 30, 30] },
+    ],
+  },
+  engine: {
+    id: 'engine',
+    title: 'Engine',
+    subtitle: 'Run & Mobility',
+    focus: 'Easy aerobic run, mobility flow, core',
+    tag: 'Endure + Mobility',
+    minutes: '50–70',
+    pelvic: 'relax',
+    intro: 'Run on grass or a dirt track when you can — easier on shins than tar. In the heat, run early morning or after 6 pm and carry water.',
+    exercises: [
+      {
+        lib: 'zone2', type: 'Endure',
+        names: ['Zone 2 run', 'Zone 2 run', 'Zone 2 run, last 10 min at RPE 6'],
+        dose: ['25–35 min (walk breaks fine)', '35–45 min continuous', '40–45 min'],
+        sets: [1, 1, 1], rest: [0, 0, 0],
+        interval: [
+          { sets: 1, rounds: 1, work: 30 * 60, rest: 0, setRest: 0, workLabel: 'Easy run — talk in full sentences', restLabel: '' },
+          { sets: 1, rounds: 1, work: 40 * 60, rest: 0, setRest: 0, workLabel: 'Easy run — talk in full sentences', restLabel: '' },
+          { sets: 1, rounds: 1, work: 42 * 60, rest: 0, setRest: 0, workLabel: 'Easy, last 10 min at RPE 6', restLabel: '' },
+        ],
+      },
+      { lib: 'mobility', type: 'Mobility', names: ['Mobility flow', 'Mobility flow', 'Mobility flow'], dose: ['15 min (Guide → Recovery)', '15 min', '15 min'], sets: [1, 1, 1], rest: [0, 0, 0] },
+      { lib: 'birdDog', type: 'Build (core control)', names: ['Bird dog', 'Bird dog + plank shoulder taps', 'Bird dog + bear crawl'], dose: ['3 × 8/side', '3 × 8/side + 3 × 20 taps', '3 × 8/side + 3 × 15 m crawl'], sets: [3, 3, 3], rest: [45, 45, 45] },
+      { lib: 'pelvicRelax', type: 'Prehab', names: ['Pelvic floor: relaxation & breathing', 'Pelvic floor: relaxation & breathing', 'Pelvic floor: relaxation & breathing'], dose: ['~5 min', '~5 min', '~5 min'], sets: [1, 1, 1], rest: [0, 0, 0] },
+    ],
+  },
+  rest: {
+    id: 'rest',
+    title: 'Rest',
+    subtitle: 'Recover',
+    focus: 'Full rest. Optional 20–30 min walk + 10 min stretching.',
+    tag: 'Recovery',
+    minutes: '—',
+    pelvic: null,
+    exercises: [],
+  },
+}
+
+// JS getDay(): 0 = Sunday … 6 = Saturday
+export const WEEKDAY_SESSION = ['rest', 'lowerA', 'upperA', 'athletic', 'upperB', 'lowerB', 'engine']
+export const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+export const WARMUP = [
+  'Jog in place or rope-less skipping — 2 min, to a light sweat',
+  'Arm circles — 10 forward, 10 back',
+  'Cat-cow — 8 slow reps',
+  "World's greatest stretch — 4/side",
+  'Leg swings — 10 front-back + 10 side-to-side per leg',
+  'Bodyweight squats × 10 and glute bridges × 10',
+  'Inchworm to push-up — 5 reps',
+  'One easy set of the first exercise at half effort',
+]
+
+export const COOLDOWN = [
+  'Walk or stand 2 min — breathe in 4 s through the nose, out 6 s',
+  'Doorway chest stretch — 30–45 s',
+  'Kneeling hip flexor stretch — 30–45 s/side',
+  'Lying hamstring stretch — 30–45 s/side',
+  'Wall calf stretch — 30–45 s/side',
+  "Child's pose — 30–45 s",
+]
+
+export const WEEKS = [
+  { week: 1, phase: 1, note: 'Learn every movement. Bottom of each rep range. Nordics only 2 × 3.', rir: 'RIR 3' },
+  { week: 2, phase: 1, note: 'Add 1–2 reps per set where form is perfect.', rir: 'RIR 2–3' },
+  { week: 3, phase: 1, note: 'Reach the top of the rep ranges. Wednesday sprints at full 90%.', rir: 'RIR 2' },
+  { week: 4, phase: 1, test: true, note: 'Mon–Thu: 2/3 of the usual sets. Fri: rest. Sat: Week 4 tests instead of the run.', rir: 'RIR 3' },
+  { week: 5, phase: 2, note: 'Switch to Phase 2 variations. Norwegian 4×4 starts as 3 rounds.', rir: 'RIR 2' },
+  { week: 6, phase: 2, note: 'Full 4 rounds of 4×4. Add reps toward the top of ranges.', rir: 'RIR 1–2' },
+  { week: 7, phase: 2, note: 'Hardest week of Phase 2. Slowest tempos, top of rep ranges.', rir: 'RIR 1' },
+  { week: 8, phase: 2, test: true, note: 'Mon–Thu at 2/3 of sets. Fri: rest. Sat: Week 8 tests.', rir: 'RIR 3' },
+  { week: 9, phase: 3, note: 'Switch to Phase 3 variations. Repeated-sprint sets start as 1 set.', rir: 'RIR 2' },
+  { week: 10, phase: 3, note: 'Full repeated-sprint sets. Push explosive reps hard.', rir: 'RIR 1–2' },
+  { week: 11, phase: 3, note: 'Peak week. Last set of each Build exercise can go to RIR 0.', rir: 'RIR 0–1' },
+  { week: 12, phase: 3, test: true, note: 'Mon–Thu at 2/3 of sets. Fri: rest. Sat: final tests.', rir: 'RIR 3' },
+]
+
+export const PHASES = {
+  1: { name: 'Foundation', desc: 'Conditioning, mobility, technique and consistency' },
+  2: { name: 'Build', desc: 'Progressive overload, muscle, strength and endurance' },
+  3: { name: 'Power', desc: 'Explosive power, athletic performance and muscle' },
+}

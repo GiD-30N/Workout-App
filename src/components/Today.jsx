@@ -1,0 +1,245 @@
+import { useState } from 'react'
+import { useStore } from '../lib/store'
+import { dayPlan, buildSession, testPointForWeek, workoutsInWeek, TOTAL_WEEKS } from '../lib/programme'
+import { SESSIONS, WEEKDAY_SESSION, PHASES } from '../data/sessions'
+import { TEST_POINTS } from '../data/tests'
+import { fmtDate, fmtDuration, mondayOf } from '../lib/date'
+import { unlockAudio } from '../lib/sound'
+import { Icon, Sheet, Badge, useTick } from './ui'
+
+const DOW_ORDER = [1, 2, 3, 4, 5, 6, 0]
+const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+export default function Today({ onStartWorkout, onResume, onGo }) {
+  const { state, update } = useStore()
+  const [preview, setPreview] = useState(null)
+  const [swap, setSwap] = useState(false)
+  const [match, setMatch] = useState(false)
+  const [matchMin, setMatchMin] = useState('90')
+  useTick(30000)
+
+  const now = new Date()
+  const plan = dayPlan(state.startDate, now)
+  const active = state.active
+
+  const start = (sessionId, extra = {}) => {
+    unlockAudio()
+    const week = plan.status === 'active' ? plan.week : 1
+    update(() => ({ active: { sessionId, week, startedAt: new Date().toISOString(), done: {}, checks: {}, ...extra } }))
+    onStartWorkout()
+  }
+
+  const logMatch = () => {
+    const mins = Math.max(1, parseInt(matchMin, 10) || 90)
+    const end = new Date()
+    const startAt = new Date(end - mins * 60000)
+    const rec = {
+      id: startAt.toISOString(), sessionId: 'match', title: 'Football match', week: plan.week ?? null, phase: plan.phase ?? null,
+      startedAt: startAt.toISOString(), endedAt: end.toISOString(), durationSec: mins * 60, setsDone: 0, setsTotal: 0, energy: null, notes: '',
+    }
+    update((s) => ({ workouts: [...s.workouts, rec] }))
+    setMatch(false)
+  }
+
+  // which weekdays this week have a logged workout
+  const weekDone = new Set()
+  const thisMonday = mondayOf(now)
+  state.workouts.forEach((w) => {
+    const d = new Date(w.startedAt)
+    if (mondayOf(d).getTime() === thisMonday.getTime()) weekDone.add(d.getDay())
+  })
+  const todayDone = state.workouts.some((w) => new Date(w.startedAt).toDateString() === now.toDateString() && w.sessionId !== 'match')
+  const d0Empty = !state.tests.d0 || Object.keys(state.tests.d0).filter((k) => k !== '_at').length === 0
+
+  return (
+    <div className="screen">
+      <div className="screen-head">
+        <div>
+          <div className="eyebrow">{fmtDate(now.toISOString(), { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+          <div className="h1">Today</div>
+        </div>
+        {plan.status === 'active' && <span className="chip accent">Week {plan.week}/{TOTAL_WEEKS}</span>}
+      </div>
+
+      {active && (
+        <button className="card tap" style={{ borderColor: 'var(--accent)', marginBottom: 14 }} onClick={onResume}>
+          <div className="row between">
+            <div>
+              <div className="eyebrow accent">Workout in progress</div>
+              <div className="h3">{active.sessionId === 'test' ? 'Test session' : `${SESSIONS[active.sessionId]?.title} · ${SESSIONS[active.sessionId]?.subtitle}`}</div>
+              <div className="muted small">{fmtDuration((Date.now() - new Date(active.startedAt)) / 1000)} elapsed — tap to resume</div>
+            </div>
+            <Icon name="chevron" />
+          </div>
+        </button>
+      )}
+
+      {plan.status === 'upcoming' && (
+        <div className="hero">
+          <div className="eyebrow">Programme starts</div>
+          <div className="big">In {plan.daysUntil} day{plan.daysUntil > 1 ? 's' : ''}</div>
+          <div className="muted">Week 1 begins {fmtDate(state.startDate + 'T00:00')}. Use the time to do your Day 0 test.</div>
+          <button className="btn primary block" style={{ marginTop: 16 }} onClick={() => start('test', { point: 'd0' })} disabled={!!active}>
+            <Icon name="play" size={18} /> Start Day 0 test
+          </button>
+        </div>
+      )}
+
+      {plan.status === 'complete' && (
+        <div className="hero">
+          <div className="eyebrow">12 weeks done</div>
+          <div className="big">Complete</div>
+          <div className="muted">Check your Week 12 results in Progress. Next: one easy week, then run Phases 2–3 again with your new numbers.</div>
+          <button className="btn primary block" style={{ marginTop: 16 }} onClick={() => onGo('progress')}>See progress</button>
+        </div>
+      )}
+
+      {plan.status === 'active' && (() => {
+        const sid = plan.sessionId
+        if (sid === 'test') {
+          const point = testPointForWeek(plan.week)
+          const label = TEST_POINTS.find((p) => p.id === point)?.label
+          return (
+            <div className="hero">
+              <div className="eyebrow">Week {plan.week} · Test day</div>
+              <div className="big">{label} test</div>
+              <div className="sub">Measure your progress</div>
+              <p className="muted small">Warm up, then re-take the Day 0 tests in the same order and conditions. Targets are shown for each.</p>
+              <button className="btn primary block" onClick={() => start('test', { point })} disabled={!!active}>
+                <Icon name="play" size={18} /> Start test session
+              </button>
+            </div>
+          )
+        }
+        const s = buildSession(sid, plan.week)
+        return (
+          <div className="hero">
+            <div className="eyebrow">Week {plan.week} · Phase {plan.phase} — {PHASES[plan.phase].name}</div>
+            <div className="big">{s.title}</div>
+            <div className="sub">{s.subtitle}</div>
+            <p className="muted small" style={{ margin: '8px 0 14px' }}>
+              {s.focus}{s.minutes !== '—' && ` · ${s.minutes} min`}{s.exercises.length > 0 && ` · ${s.exercises.length} exercises`}
+            </p>
+            {plan.note && <p className="small" style={{ marginTop: -6 }}>{plan.note}</p>}
+            {sid !== 'rest' ? (
+              <div className="row">
+                <button className="btn primary grow" onClick={() => start(sid)} disabled={!!active}>
+                  <Icon name="play" size={18} /> {todayDone ? 'Train again' : 'Start workout'}
+                </button>
+                <button className="btn" onClick={() => setPreview(sid)}>Preview</button>
+              </div>
+            ) : (
+              <div className="small muted">Optional: 20–30 min walk + mobility flow (Help → Recovery). Eat well, sleep 8+ hours.</div>
+            )}
+            {todayDone && <div className="chip accent" style={{ marginTop: 10 }}><Icon name="check" size={14} /> Logged today</div>}
+          </div>
+        )
+      })()}
+
+      {plan.status === 'active' && (
+        <>
+          <div className="section-title"><span className="h2">This week</span><span className="muted small">{plan.info.rir}</span></div>
+          <div className="weekstrip">
+            {DOW_ORDER.map((d) => {
+              let sid = WEEKDAY_SESSION[d]
+              if (plan.info.test && d === 6) sid = 'test'
+              if (plan.info.test && d === 5) sid = 'rest'
+              const label = sid === 'test' ? 'Test' : SESSIONS[sid].title.replace('Upper ', 'Up ').replace('Lower ', 'Lo ')
+              return (
+                <div key={d} className={`wday ${d === now.getDay() ? 'today' : ''} ${weekDone.has(d) ? 'done' : ''}`}>
+                  <div className="d">{SHORT[d]}</div>
+                  <div className="s">{weekDone.has(d) ? '✓' : label}</div>
+                </div>
+              )
+            })}
+          </div>
+          <div className="card tight small" style={{ marginTop: 10 }}>
+            <span className="accent" style={{ fontWeight: 700 }}>Week {plan.week}: </span>{plan.info.note}
+          </div>
+          <div className="row" style={{ marginTop: 10 }}>
+            <div className="progress grow"><i style={{ width: `${(plan.week / TOTAL_WEEKS) * 100}%` }} /></div>
+            <span className="muted tiny">{workoutsInWeek(state.workouts, state.startDate, plan.week).filter((w) => w.sessionId !== 'match').length} {"session"}{workoutsInWeek(state.workouts, state.startDate, plan.week).filter((w) => w.sessionId !== "match").length === 1 ? "" : "s"} this week</span>
+          </div>
+        </>
+      )}
+
+      {d0Empty && plan.status === 'active' && (
+        <button className="card tap" style={{ marginTop: 14 }} onClick={() => start('test', { point: 'd0' })} disabled={!!active}>
+          <div className="row between">
+            <div>
+              <div className="h3">Log your Day 0 test</div>
+              <div className="muted small">Your baseline — needed to measure progress.</div>
+            </div>
+            <Icon name="chevron" />
+          </div>
+        </button>
+      )}
+
+      {plan.status === 'active' && (
+        <>
+          <div className="section-title"><span className="h2">Other options</span></div>
+          <div className="stack">
+            <button className="card tap" onClick={() => setSwap(true)} disabled={!!active}>
+              <div className="row between"><div><div className="h3">Do a different session</div><div className="muted small">Swapped days, missed sessions</div></div><Icon name="chevron" /></div>
+            </button>
+            <button className="card tap" onClick={() => setMatch(true)}>
+              <div className="row between"><div><div className="h3">⚽ Log a football match</div><div className="muted small">Replaces Wednesday or Saturday</div></div><Icon name="chevron" /></div>
+            </button>
+          </div>
+        </>
+      )}
+
+      {preview && <SessionPreview sessionId={preview} week={plan.week || 1} onClose={() => setPreview(null)} />}
+
+      {swap && (
+        <Sheet onClose={() => setSwap(false)}>
+          <div className="h2" style={{ marginBottom: 6 }}>Choose a session</div>
+          <p className="muted small">Never train legs the day before a match.</p>
+          <div className="stack">
+            {['lowerA', 'upperA', 'athletic', 'upperB', 'lowerB', 'engine'].map((id) => (
+              <button key={id} className="card tap tight" onClick={() => { setSwap(false); start(id) }}>
+                <div className="row between">
+                  <div><div className="h3">{SESSIONS[id].title} · {SESSIONS[id].subtitle}</div><div className="muted tiny">{SESSIONS[id].focus}</div></div>
+                  <Icon name="play" size={18} />
+                </div>
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
+
+      {match && (
+        <Sheet onClose={() => setMatch(false)}>
+          <div className="h2">Log a match</div>
+          <p className="muted small">Logged as ending now. The day after a match: mobility and a walk only.</p>
+          <div className="eyebrow" style={{ margin: '12px 0 6px' }}>Minutes played</div>
+          <input className="input" inputMode="numeric" value={matchMin} onChange={(e) => setMatchMin(e.target.value)} />
+          <button className="btn primary block" style={{ marginTop: 14 }} onClick={logMatch}>Save match</button>
+        </Sheet>
+      )}
+    </div>
+  )
+}
+
+export function SessionPreview({ sessionId, week, onClose }) {
+  const s = buildSession(sessionId, week)
+  return (
+    <Sheet onClose={onClose}>
+      <div className="eyebrow">Week {week} · Phase {s.phase}</div>
+      <div className="h2">{s.title} · {s.subtitle}</div>
+      <p className="muted small">{s.focus}</p>
+      <div className="list">
+        {s.exercises.map((e, i) => (
+          <div className="li" key={i} style={{ alignItems: 'flex-start' }}>
+            <span className="num">{i + 1}</span>
+            <div className="grow">
+              <div className="h3">{e.name}</div>
+              <div className="small accent">{e.dose}</div>
+              <div className="row" style={{ marginTop: 4 }}><Badge type={e.type} />{e.rest > 0 && <span className="muted tiny">Rest {e.rest} s</span>}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Sheet>
+  )
+}
