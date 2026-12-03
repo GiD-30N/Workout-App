@@ -44,7 +44,14 @@ src/
     Plan.jsx       ← weekly timetable per phase + 12-week progression
     Library.jsx    ← searchable exercise library + detail sheet
     Progress.jsx   ← weight chart, tests, weekly log, workout history, app opens
-    Help.jsx       ← guides, replay intro, backup/restore
+    Help.jsx       ← guides, replay intro, iPhone timer, reminders, cloud backup
+    Food.jsx       ← protein & calorie tracker with Nigerian quick-add foods
+    Photos.jsx     ← progress photos (IndexedDB, on-device only)
+    Achievements.jsx ← test charts, streak card, badge grid
+    ExerciseDemo.jsx ← animated figure demos (keyframes + 2-bone IK)
+api/
+  reminders.js     ← serves an .ics calendar file of all sessions (Vercel function)
+  sync.js          ← cloud backup in Upstash Redis, keyed by a secret sync code
     ui.jsx         ← shared bits: icons, bottom sheet, markdown, badges
 ```
 
@@ -55,6 +62,10 @@ src/
 - **Timers use end timestamps.** They store `endAt` instead of counting down with `setInterval`, so they stay correct if the phone locks or the tab sleeps.
 - **Time tracking.** `state.firstOpenAt`, `state.opens[]` (each open, or each return after 10+ minutes away), and every workout's `startedAt`, `endedAt` and `durationSec`.
 - **PWA.** `vite-plugin-pwa` generates the manifest and service worker. The iOS meta tags are in `index.html`.
+
+## Cloud backup setup (one time)
+
+Vercel → your project → **Storage** → **Create Database** → **Upstash for Redis** (free) → connect to this project → redeploy. The env vars `KV_REST_API_URL` / `KV_REST_API_TOKEN` are added automatically and `api/sync.js` picks them up.
 
 ## Data
 

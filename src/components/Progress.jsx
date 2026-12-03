@@ -6,6 +6,9 @@ import { fmtDate, fmtTime, fmtDuration, fmtMinutes, fmtDateTime } from '../lib/d
 import { Sheet, Icon } from './ui'
 import Icon3D from './Icons3D'
 import TestForm, { levelFromTests, toNum } from './TestForm'
+import Photos from './Photos'
+import { TestCharts, StreakCard, BadgeGrid } from './Achievements'
+import { streaks, BADGES } from '../lib/achievements'
 
 function Sparkline({ points }) {
   if (points.length < 2) return <div className="muted small" style={{ padding: '10px 0' }}>Log at least two weigh-ins to see your trend.</div>
@@ -27,7 +30,7 @@ function Sparkline({ points }) {
   )
 }
 
-export default function Progress() {
+export default function Progress({ unlocked = [] }) {
   const { state, update } = useStore()
   const [kg, setKg] = useState('')
   const [point, setPoint] = useState('d0')
@@ -65,6 +68,8 @@ export default function Progress() {
         <div className="kpi"><div className="v">{lastW && firstW ? `${lastW - firstW >= 0 ? '+' : ''}${(lastW - firstW).toFixed(1)}` : '—'}</div><div className="l">kg change</div></div>
       </div>
 
+      <div style={{ marginTop: 10 }}><StreakCard streak={streaks(state.workouts)} /></div>
+
       {/* Bodyweight */}
       <div className="section-title"><span className="row"><Icon3D name="chart" size={30} /><span className="h2">Bodyweight</span></span>{lastW && <span className="muted small">Latest {lastW} kg</span>}</div>
       <div className="card">
@@ -83,11 +88,21 @@ export default function Progress() {
           <button key={p.id} className={point === p.id ? 'on' : ''} onClick={() => setPoint(p.id)}>{p.label.replace('Week ', 'Wk ')}</button>
         ))}
       </div>
+      <TestCharts tests={state.tests} />
+      <div style={{ height: 10 }} />
       <TestSummary tests={state.tests} />
       <details className="card" style={{ marginTop: 10 }}>
         <summary className="h3" style={{ cursor: 'pointer' }}>Enter {TEST_POINTS.find((p) => p.id === point).label} results</summary>
         <div style={{ marginTop: 12 }}><TestForm point={point} /></div>
       </details>
+
+      {/* Photos */}
+      <div className="section-title"><span className="row"><Icon3D name="phone" size={30} /><span className="h2">Progress photos</span></span></div>
+      <Photos />
+
+      {/* Badges */}
+      <div className="section-title"><span className="row"><Icon3D name="bolt" size={30} /><span className="h2">Badges</span></span><span className="muted small">{unlocked.length}/{BADGES.length}</span></div>
+      <BadgeGrid unlocked={unlocked} dates={state.badgeDates} />
 
       {/* Weekly log */}
       <div className="section-title"><span className="row"><Icon3D name="calendar" size={30} /><span className="h2">Weekly log</span></span></div>

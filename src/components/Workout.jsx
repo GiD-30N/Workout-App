@@ -11,6 +11,7 @@ import { RestTimer, IntervalTimer } from './Timers'
 import TestForm from './TestForm'
 import { IPhoneTimerSetup } from './IPhoneTimer'
 import GuidedPlayer from './GuidedPlayer'
+import { useWakeLock, wakeLockSupported } from '../lib/wakelock'
 
 function Checklist({ title, items, checks = [], onToggle }) {
   const [open, setOpen] = useState(true)
@@ -46,6 +47,7 @@ export default function Workout({ onOpenLib, onExit }) {
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [setup, setSetup] = useState(false)
   useTick(1000)
+  useWakeLock(!!active)
 
   if (!active) return null
   const isTest = active.sessionId === 'test'
@@ -137,7 +139,7 @@ export default function Workout({ onOpenLib, onExit }) {
           <div className="grow">
             <div className="eyebrow">{isTest ? 'Test session' : `Week ${active.week} · Phase ${plan.phase}`}</div>
             <div className="h2">{isTest ? TEST_POINTS.find((p) => p.id === active.point)?.label + ' test' : `${plan.title} · ${plan.subtitle}`}</div>
-            <div className="muted tiny">Started {fmtTime(active.startedAt)}{!isTest && ` · ${setsDone}/${setsTotal} sets`}</div>
+            <div className="muted tiny">Started {fmtTime(active.startedAt)}{!isTest && ` · ${setsDone}/${setsTotal} sets`}{wakeLockSupported() && ' · screen stays on'}</div>
           </div>
           <div style={{ textAlign: 'right' }}>
             <div className="clock">{fmtDuration(elapsed)}</div>

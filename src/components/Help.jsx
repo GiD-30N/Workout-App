@@ -5,12 +5,14 @@ import { ymd } from '../lib/date'
 import { Icon, Md, Sheet } from './ui'
 import Icon3D from './Icons3D'
 import { IPhoneTimerSetup } from './IPhoneTimer'
+import { Reminders, CloudBackup } from './Cloud'
 
 export default function Help({ guideId, setGuideId, onReplay }) {
   const { state, replaceAll } = useStore()
   const [msg, setMsg] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
   const [setup, setSetup] = useState(false)
+  const [sheet, setSheet] = useState(null)
   const fileRef = useRef(null)
   const guide = GUIDES.find((g) => g.id === guideId)
 
@@ -100,9 +102,35 @@ export default function Help({ guideId, setGuideId, onReplay }) {
       </button>
       {setup && <Sheet onClose={() => setSetup(false)}><IPhoneTimerSetup /></Sheet>}
 
+      <div className="section-title"><span className="h2">Reminders & backup</span></div>
+      <div className="stack">
+        <button className="card tap" onClick={() => setSheet('rem')}>
+          <div className="row">
+            <Icon3D name="calendar" size={42} />
+            <div className="grow">
+              <div className="h3">Workout reminders</div>
+              <div className="muted small">{state.settings?.reminders?.addedAt ? `Added to Calendar · ${state.settings.reminders.time}` : 'Add your sessions to iPhone Calendar with alerts'}</div>
+            </div>
+            <Icon name="chevron" size={18} />
+          </div>
+        </button>
+        <button className="card tap" onClick={() => setSheet('cloud')}>
+          <div className="row">
+            <Icon3D name="help" size={42} />
+            <div className="grow">
+              <div className="h3">Cloud backup & sync</div>
+              <div className="muted small">{state.settings?.syncCode ? 'On · backs up automatically' : 'Never lose your data, move to a new phone'}</div>
+            </div>
+            <Icon name="chevron" size={18} />
+          </div>
+        </button>
+      </div>
+      {sheet === 'rem' && <Sheet onClose={() => setSheet(null)}><Reminders /></Sheet>}
+      {sheet === 'cloud' && <Sheet onClose={() => setSheet(null)}><CloudBackup /></Sheet>}
+
       <div className="section-title"><span className="h2">Your data</span></div>
       <div className="card stack">
-        <div className="small muted">Everything is stored on this phone only. Back up now and then — if you clear Safari data or change phones, restore from the file.</div>
+        <div className="small muted">Stored on this phone (and in the cloud if you turn on cloud backup). You can also save a backup file now and then.</div>
         <div className="row">
           <button className="btn grow" onClick={exportData}>Back up data</button>
           <button className="btn grow" onClick={() => fileRef.current?.click()}>Restore</button>

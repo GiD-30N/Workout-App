@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useStore } from './lib/store'
 import Icon3D from './components/Icons3D'
 import Onboarding from './components/Onboarding'
@@ -8,17 +8,37 @@ import Plan from './components/Plan'
 import Library, { ExerciseSheet } from './components/Library'
 import Progress from './components/Progress'
 import Help from './components/Help'
+import Food from './components/Food'
+import { computeStats, unlockedBadges } from './lib/achievements'
+import { targets } from './lib/nutrition'
 
 const TABS = [
   ['today', 'Today', 'sun'],
   ['plan', 'Plan', 'calendar'],
+  ['food', 'Food', 'bowl'],
   ['library', 'Library', 'dumbbell'],
   ['progress', 'Progress', 'chart'],
   ['help', 'Help', 'help'],
 ]
 
 export default function App() {
-  const { state } = useStore()
+  const { state, update } = useStore()
+  const [toast, setToast] = useState(null)
+
+  // Badges: record the first time each one unlocks and celebrate it
+  const unlocked = useMemo(() => unlockedBadges(computeStats(state, targets(state).protein)), [state])
+  useEffect(() => {
+    const fresh = unlocked.filter((b) => !(state.badgeDates || {})[b.id])
+    if (!fresh.length) return
+    const now = new Date().toISOString()
+    update((s) => ({ badgeDates: { ...(s.badgeDates || {}), ...Object.fromEntries(fresh.map((b) => [b.id, now])) } }))
+    setToast(fresh.length === 1 ? fresh[0] : { icon: 'target', title: `${fresh.length} badges unlocked`, desc: 'See them in Progress' })
+  }, [unlocked, state.badgeDates, update])
+  useEffect(() => {
+    if (!toast) return
+    const id = setTimeout(() => setToast(null), 4500)
+    return () => clearTimeout(id)
+  }, [toast])
   const [tab, setTab] = useState('today')
   const [inWorkout, setInWorkout] = useState(!!state.active)
   const [replay, setReplay] = useState(false)
@@ -48,8 +68,9 @@ export default function App() {
         <>
           {tab === 'today' && <Today onStartWorkout={() => setInWorkout(true)} onResume={() => setInWorkout(true)} onGo={setTab} />}
           {tab === 'plan' && <Plan />}
+          {tab === 'food' && <Food />}
           {tab === 'library' && <Library onOpen={setLibId} />}
-          {tab === 'progress' && <Progress />}
+          {tab === 'progress' && <Progress unlocked={unlocked} />}
           {tab === 'help' && <Help guideId={guideId} setGuideId={setGuideId} onReplay={() => setReplay(true)} />}
 
           <nav className="tabbar">
@@ -61,6 +82,12 @@ export default function App() {
             ))}
           </nav>
         </>
+      )}
+      {toast && (
+        <button className="toast" onClick={() => { setToast(null); setInWorkout(false); setTab('progress') }}>
+          <Icon3D name={toast.icon} size={42} />
+          <span style={{ textAlign: 'left' }}><span className="eyebrow accent">Badge unlocked</span><br /><b>{toast.title}</b><br /><span className="muted tiny">{toast.desc}</span></span>
+        </button>
       )}
       {libId && <ExerciseSheet id={libId} onClose={() => setLibId(null)} onGuide={showWorkout ? null : openGuide} />}
     </div>

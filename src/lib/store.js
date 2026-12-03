@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { createElement } from 'react'
+import { pushBackup } from './sync'
 
 const KEY = 'athlete12:v1'
 const OPEN_GAP_MS = 10 * 60 * 1000 // a new "open" is logged after 10 min away
@@ -16,6 +17,9 @@ const EMPTY = {
   tests: {}, // { d0: { pushups: '22', ... }, w4: {...} }
   weights: [], // [{ at: ISO, kg: number }]
   weekNotes: {}, // { 1: 'text' }
+  food: {}, // { 'YYYY-MM-DD': { items: [...] } }
+  customFoods: [],
+  badgeDates: {}, // { badgeId: ISO first unlocked }
   settings: { shortcutName: 'Athlete Timer', shortcutReady: false },
 }
 
@@ -42,6 +46,7 @@ const StoreCtx = createContext(null)
 export function StoreProvider({ children }) {
   const [state, setState] = useState(load)
   const first = useRef(true)
+  const lastPushed = useRef(null)
 
   useEffect(() => {
     if (first.current) {
@@ -49,6 +54,25 @@ export function StoreProvider({ children }) {
       return
     }
     save(state)
+    // Auto cloud backup: 8 s after the last change, if a sync code is set
+    const code = state.settings?.syncCode
+    if (!code || !navigator.onLine) return
+    // Fingerprint of what matters (ignores the in-progress workout and the backup timestamp)
+    const { active, settings, ...rest } = state
+    void active
+    const { lastSyncAt, ...settingsRest } = settings || {}
+    void lastSyncAt
+    const fp = JSON.stringify([rest, settingsRest])
+    if (fp === lastPushed.current) return
+    const id = setTimeout(() => {
+      pushBackup(code, state)
+        .then((at) => {
+          lastPushed.current = fp
+          setState((s) => ({ ...s, settings: { ...s.settings, lastSyncAt: at } }))
+        })
+        .catch(() => {})
+    }, 8000)
+    return () => clearTimeout(id)
   }, [state])
 
   const update = useCallback((fn) => setState((s) => ({ ...s, ...fn(s) })), [])
