@@ -2,7 +2,7 @@ export const GUIDES = [
   {
     id: 'basics',
     title: 'How to use & terms',
-    icon: '📖',
+    icon: 'book',
     md: `
 **Every day:** open the app → **Today** shows your week, phase and session → tap **Start workout**. The app times the session, ticks sets, and runs the rest timer for you.
 
@@ -25,7 +25,7 @@ export const GUIDES = [
   {
     id: 'assessment',
     title: 'Realistic expectations',
-    icon: '🎯',
+    icon: 'target',
     md: `
 In 12 weeks you can realistically add **3–6 kg** (mostly muscle if you eat and train as planned), get clearly stronger and fitter, and move like a better athlete. It's the first, fastest block of a 1–2 year build.
 
@@ -46,7 +46,7 @@ In 12 weeks you can realistically add **3–6 kg** (mostly muscle if you eat and
   {
     id: 'progression',
     title: 'How to progress',
-    icon: '📈',
+    icon: 'chart',
     md: `
 Each phase builds for 3 weeks, then **week 4, 8 and 12 are lighter weeks that end in a test** on Saturday.
 
@@ -78,7 +78,7 @@ If the next variation is too hard, make the current one harder first:
   {
     id: 'football',
     title: 'Football conditioning',
-    icon: '⚽',
+    icon: 'football',
     md: `
 Football is repeated short sprints (mostly 5–20 m) with sharp turns and jogging between. You're training **first-step speed, change of direction, and recovery between efforts** — the last one is what quick counter-attacking football depends on.
 
@@ -118,7 +118,7 @@ Football is repeated short sprints (mostly 5–20 m) with sharp turns and joggin
   {
     id: 'pelvic',
     title: 'Pelvic floor & sexual fitness',
-    icon: '🧘',
+    icon: 'heart',
     md: `
 Sexual stamina is helped most by a pelvic floor that is strong, controllable **and able to relax**, good cardio fitness, and mobile, strong hips. Small clinical trials show pelvic floor training can improve erectile function and ejaculatory control. Expect gradual change over months, not dramatic results.
 
@@ -153,7 +153,7 @@ Sexual stamina is helped most by a pelvic floor that is strong, controllable **a
   {
     id: 'nutrition',
     title: 'Nigerian nutrition guide',
-    icon: '🍛',
+    icon: 'bowl',
     md: `
 Gain **0.25–0.5 kg per week** by eating ~300–500 kcal above maintenance with **1.6–2.2 g protein per kg** daily. Examples assume ~70 kg — scale to your weight.
 
@@ -216,7 +216,7 @@ Soya is the cheapest protein per naira. Ponmo is filling but low-quality protein
   {
     id: 'recovery',
     title: 'Recovery, sleep & injuries',
-    icon: '😴',
+    icon: 'moon',
     md: `
 Muscle is built while you recover. **Sleep 7.5–9 hours.** For a slim person trying to grow, sleep is as important as food.
 

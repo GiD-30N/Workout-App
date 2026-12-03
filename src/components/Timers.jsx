@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { beep } from '../lib/sound'
 import { fmtDuration } from '../lib/date'
 import { Icon, useTick } from './ui'
+import { IPhoneButton } from './IPhoneTimer'
 
 // Bottom card for rest periods and timed holds.
 // Uses an end timestamp, so it stays correct if the phone locks.
-export function RestTimer({ timer, onFinish, onAdd, onSkip }) {
+export function RestTimer({ timer, onFinish, onAdd, onSkip, onNeedSetup, onIPhoneSent }) {
   useTick(250)
   const fired = useRef(false)
   const left = Math.max(0, (timer.endAt - Date.now()) / 1000)
@@ -33,8 +34,9 @@ export function RestTimer({ timer, onFinish, onAdd, onSkip }) {
           <div className="t">{fmtDuration(Math.ceil(left))}</div>
           <div className="muted tiny">{timer.label}</div>
         </div>
-        <div className="row">
-          {timer.kind === 'rest' && <button className="btn sm" onClick={onAdd}>+15 s</button>}
+        <div className="row" style={{ gap: 6 }}>
+          <IPhoneButton seconds={left} sent={timer.iphone} onNeedSetup={onNeedSetup} onSent={onIPhoneSent} />
+          {timer.kind === 'rest' && <button className="btn sm" onClick={onAdd}>+15</button>}
           <button className="btn sm" onClick={onSkip}>{timer.kind === 'hold' ? 'Done' : 'Skip'}</button>
         </div>
       </div>
@@ -57,13 +59,14 @@ function buildPhases(cfg) {
 }
 
 // Full-screen work/rest interval timer (intervals, 4×4, repeated sprints, runs)
-export function IntervalTimer({ cfg, title, onClose, onComplete }) {
+export function IntervalTimer({ cfg, title, onClose, onComplete, onNeedSetup }) {
   const phases = useMemo(() => buildPhases(cfg), [cfg])
   const total = phases.reduce((a, p) => a + p.dur, 0)
   const [startAt] = useState(() => Date.now())
   const [pausedAt, setPausedAt] = useState(null)
   const [pausedMs, setPausedMs] = useState(0)
   const lastIdx = useRef(0)
+  const [sentIdx, setSentIdx] = useState(null)
   useTick(250)
 
   const now = pausedAt ?? Date.now()
@@ -117,6 +120,9 @@ export function IntervalTimer({ cfg, title, onClose, onComplete }) {
             <div className="h2" style={{ textAlign: 'center' }}>{cur.label}</div>
             {cur.tag && <div className="muted">{cur.tag}</div>}
             {pausedAt && <div className="chip accent">Paused</div>}
+            <div style={{ marginTop: 10 }}>
+              <IPhoneButton seconds={left} sent={sentIdx === idx} onNeedSetup={onNeedSetup} onSent={() => setSentIdx(idx)} />
+            </div>
           </>
         )}
       </div>
@@ -129,7 +135,7 @@ export function IntervalTimer({ cfg, title, onClose, onComplete }) {
           <button className="btn grow" onClick={onComplete}>Finish early</button>
         </div>
       )}
-      <p className="muted tiny" style={{ textAlign: 'center', marginTop: 10 }}>Keep the screen on — iPhone pauses web timers when locked, but the clock catches up when you return.</p>
+      <p className="muted tiny" style={{ textAlign: 'center', marginTop: 10 }}>Locking your phone? Tap iPhone to hand this phase to the Clock timer so it rings on the lock screen.</p>
     </div>
   )
 }

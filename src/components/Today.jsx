@@ -6,6 +6,7 @@ import { TEST_POINTS } from '../data/tests'
 import { fmtDate, fmtDuration, mondayOf } from '../lib/date'
 import { unlockAudio } from '../lib/sound'
 import { Icon, Sheet, Badge, useTick } from './ui'
+import Icon3D from './Icons3D'
 
 const DOW_ORDER = [1, 2, 3, 4, 5, 6, 0]
 const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -76,6 +77,7 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
 
       {plan.status === 'upcoming' && (
         <div className="hero">
+          <Icon3D name="calendar" size={54} style={{ float: 'right' }} />
           <div className="eyebrow">Programme starts</div>
           <div className="big">In {plan.daysUntil} day{plan.daysUntil > 1 ? 's' : ''}</div>
           <div className="muted">Week 1 begins {fmtDate(state.startDate + 'T00:00')}. Use the time to do your Day 0 test.</div>
@@ -87,6 +89,7 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
 
       {plan.status === 'complete' && (
         <div className="hero">
+          <Icon3D name="target" size={54} style={{ float: 'right' }} />
           <div className="eyebrow">12 weeks done</div>
           <div className="big">Complete</div>
           <div className="muted">Check your Week 12 results in Progress. Next: one easy week, then run Phases 2–3 again with your new numbers.</div>
@@ -101,6 +104,7 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
           const label = TEST_POINTS.find((p) => p.id === point)?.label
           return (
             <div className="hero">
+              <Icon3D name="stopwatch" size={54} style={{ float: 'right' }} />
               <div className="eyebrow">Week {plan.week} · Test day</div>
               <div className="big">{label} test</div>
               <div className="sub">Measure your progress</div>
@@ -180,10 +184,10 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
           <div className="section-title"><span className="h2">Other options</span></div>
           <div className="stack">
             <button className="card tap" onClick={() => setSwap(true)} disabled={!!active}>
-              <div className="row between"><div><div className="h3">Do a different session</div><div className="muted small">Swapped days, missed sessions</div></div><Icon name="chevron" /></div>
+              <div className="row"><Icon3D name="calendar" size={38} /><div className="grow"><div className="h3">Do a different session</div><div className="muted small">Swapped days, missed sessions</div></div><Icon name="chevron" /></div>
             </button>
             <button className="card tap" onClick={() => setMatch(true)}>
-              <div className="row between"><div><div className="h3">⚽ Log a football match</div><div className="muted small">Replaces Wednesday or Saturday</div></div><Icon name="chevron" /></div>
+              <div className="row"><Icon3D name="football" size={38} /><div className="grow"><div className="h3">Log a football match</div><div className="muted small">Replaces Wednesday or Saturday</div></div><Icon name="chevron" /></div>
             </button>
           </div>
         </>

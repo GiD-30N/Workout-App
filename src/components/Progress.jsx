@@ -4,6 +4,7 @@ import { TOTAL_WEEKS, workoutsInWeek, dayPlan } from '../lib/programme'
 import { TEST_POINTS, METRICS } from '../data/tests'
 import { fmtDate, fmtTime, fmtDuration, fmtMinutes, fmtDateTime } from '../lib/date'
 import { Sheet, Icon } from './ui'
+import Icon3D from './Icons3D'
 import TestForm, { levelFromTests, toNum } from './TestForm'
 
 function Sparkline({ points }) {
@@ -65,7 +66,7 @@ export default function Progress() {
       </div>
 
       {/* Bodyweight */}
-      <div className="section-title"><span className="h2">Bodyweight</span>{lastW && <span className="muted small">Latest {lastW} kg</span>}</div>
+      <div className="section-title"><span className="row"><Icon3D name="chart" size={30} /><span className="h2">Bodyweight</span></span>{lastW && <span className="muted small">Latest {lastW} kg</span>}</div>
       <div className="card">
         <Sparkline points={weights} />
         <div className="row" style={{ marginTop: 10 }}>
@@ -76,7 +77,7 @@ export default function Progress() {
       </div>
 
       {/* Tests */}
-      <div className="section-title"><span className="h2">Tests</span><span className="muted small">Day 0 · 4 · 8 · 12</span></div>
+      <div className="section-title"><span className="row"><Icon3D name="target" size={30} /><span className="h2">Tests</span></span><span className="muted small">Day 0 · 4 · 8 · 12</span></div>
       <div className="seg" style={{ marginBottom: 12 }}>
         {TEST_POINTS.map((p) => (
           <button key={p.id} className={point === p.id ? 'on' : ''} onClick={() => setPoint(p.id)}>{p.label.replace('Week ', 'Wk ')}</button>
@@ -89,7 +90,7 @@ export default function Progress() {
       </details>
 
       {/* Weekly log */}
-      <div className="section-title"><span className="h2">Weekly log</span></div>
+      <div className="section-title"><span className="row"><Icon3D name="calendar" size={30} /><span className="h2">Weekly log</span></span></div>
       <div className="card" style={{ padding: '6px 12px' }}>
         <div className="table-wrap">
           <table>
@@ -106,7 +107,7 @@ export default function Progress() {
                 return (
                   <tr key={wk} style={cur ? { color: 'var(--accent)' } : null}>
                     <td><b>{wk}</b></td>
-                    <td>{tr.length}/6{ws.length > tr.length ? ' ⚽' : ''}</td>
+                    <td><span className="row" style={{ gap: 4 }}>{tr.length}/6{ws.length > tr.length && <Icon3D name="football" size={14} />}</span></td>
                     <td>{ws.length ? fmtMinutes(ws.reduce((a, w) => a + w.durationSec, 0)) : '—'}</td>
                     <td>{en.length ? (en.reduce((a, b) => a + b, 0) / en.length).toFixed(1) : '—'}</td>
                     <td>{avgKg}</td>
@@ -126,7 +127,7 @@ export default function Progress() {
       )}
 
       {/* History */}
-      <div className="section-title"><span className="h2">Workout history</span><span className="muted small">{state.workouts.length}</span></div>
+      <div className="section-title"><span className="row"><Icon3D name="dumbbell" size={30} /><span className="h2">Workout history</span></span><span className="muted small">{state.workouts.length}</span></div>
       {state.workouts.length === 0 ? (
         <div className="card empty">No workouts yet. Your first one will appear here with its start and end time.</div>
       ) : (
@@ -140,7 +141,7 @@ export default function Progress() {
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontWeight: 700 }}>{fmtDuration(w.durationSec)}</div>
-                  <div className="muted tiny">{w.setsTotal ? `${w.setsDone}/${w.setsTotal} sets` : w.week ? `Week ${w.week}` : ''}{w.energy ? ` · ⚡${w.energy}` : ''}</div>
+                  <div className="muted tiny">{w.setsTotal ? `${w.setsDone}/${w.setsTotal} sets` : w.week ? `Week ${w.week}` : ''}{w.energy ? ` · energy ${w.energy}/5` : ''}</div>
                 </div>
               </div>
             </button>
@@ -151,8 +152,9 @@ export default function Progress() {
       {/* App usage */}
       <div className="section-title"><span className="h2">App usage</span></div>
       <button className="card tap" onClick={() => setShowOpens(true)}>
-        <div className="row between">
-          <div>
+        <div className="row">
+          <Icon3D name="stopwatch" size={40} />
+          <div className="grow">
             <div className="h3">Opened {state.opens.length} time{state.opens.length === 1 ? '' : 's'}</div>
             <div className="muted small">
               {state.firstOpenAt && `First used ${fmtDateTime(state.firstOpenAt)}`}

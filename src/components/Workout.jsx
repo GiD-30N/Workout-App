@@ -8,6 +8,7 @@ import { unlockAudio } from '../lib/sound'
 import { Icon, Badge, Sheet, useTick } from './ui'
 import { RestTimer, IntervalTimer } from './Timers'
 import TestForm from './TestForm'
+import { IPhoneTimerSetup } from './IPhoneTimer'
 
 function Checklist({ title, items, checks = [], onToggle }) {
   const [open, setOpen] = useState(true)
@@ -41,6 +42,7 @@ export default function Workout({ onOpenLib, onExit }) {
   const [energy, setEnergy] = useState(3)
   const [notes, setNotes] = useState('')
   const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [setup, setSetup] = useState(false)
   useTick(1000)
 
   if (!active) return null
@@ -207,14 +209,31 @@ export default function Workout({ onOpenLib, onExit }) {
         )}
       </div>
 
-      {timer && <RestTimer timer={timer} onFinish={onTimerFinish} onSkip={onTimerFinish} onAdd={() => setTimer((t) => ({ ...t, endAt: t.endAt + 15000, total: t.total + 15 }))} />}
+      {timer && (
+        <RestTimer
+          timer={timer}
+          onFinish={onTimerFinish}
+          onSkip={onTimerFinish}
+          onAdd={() => setTimer((t) => ({ ...t, endAt: t.endAt + 15000, total: t.total + 15, iphone: false }))}
+          onNeedSetup={() => setSetup(true)}
+          onIPhoneSent={() => setTimer((t) => ({ ...t, iphone: true }))}
+        />
+      )}
       {interval && (
         <IntervalTimer
           cfg={interval.cfg}
           title={interval.title}
           onClose={() => setIntervalCfg(null)}
           onComplete={() => { mark(interval.key); setIntervalCfg(null) }}
+          onNeedSetup={() => setSetup(true)}
         />
+      )}
+      {setup && (
+        <div style={{ position: 'relative', zIndex: 70 }}>
+          <Sheet onClose={() => setSetup(false)}>
+            <IPhoneTimerSetup onReady={() => setSetup(false)} />
+          </Sheet>
+        </div>
       )}
       {finishing && (
         <Sheet onClose={() => setFinishing(false)}>

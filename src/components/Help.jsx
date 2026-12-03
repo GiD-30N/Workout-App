@@ -2,12 +2,15 @@ import { useRef, useState } from 'react'
 import { useStore, STORAGE_KEY } from '../lib/store'
 import { GUIDES } from '../data/guides'
 import { ymd } from '../lib/date'
-import { Icon, Md } from './ui'
+import { Icon, Md, Sheet } from './ui'
+import Icon3D from './Icons3D'
+import { IPhoneTimerSetup } from './IPhoneTimer'
 
 export default function Help({ guideId, setGuideId, onReplay }) {
   const { state, replaceAll } = useStore()
   const [msg, setMsg] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
+  const [setup, setSetup] = useState(false)
   const fileRef = useRef(null)
   const guide = GUIDES.find((g) => g.id === guideId)
 
@@ -44,6 +47,7 @@ export default function Help({ guideId, setGuideId, onReplay }) {
         <button className="row muted small" style={{ marginBottom: 10 }} onClick={() => setGuideId(null)}>
           <Icon name="back" size={18} /> Help
         </button>
+        <Icon3D name={guide.icon} size={56} style={{ float: 'right' }} />
         <div className="eyebrow">Guide</div>
         <div className="h1" style={{ fontSize: 34, marginBottom: 16 }}>{guide.title}</div>
         <Md>{guide.md}</Md>
@@ -61,8 +65,9 @@ export default function Help({ guideId, setGuideId, onReplay }) {
       </div>
 
       <button className="card tap" style={{ marginBottom: 12, borderColor: 'var(--accent)' }} onClick={onReplay}>
-        <div className="row between">
-          <div>
+        <div className="row">
+          <Icon3D name="bolt" size={42} />
+          <div className="grow">
             <div className="h3">Replay the introduction</div>
             <div className="muted small">How the app works, terms, install steps, start date</div>
           </div>
@@ -74,13 +79,26 @@ export default function Help({ guideId, setGuideId, onReplay }) {
         {GUIDES.map((g) => (
           <button key={g.id} className="card tap tight" onClick={() => setGuideId(g.id)}>
             <div className="row">
-              <span style={{ fontSize: 22, width: 32 }}>{g.icon}</span>
+              <Icon3D name={g.icon} size={36} />
               <span className="h3 grow">{g.title}</span>
               <Icon name="chevron" size={18} />
             </div>
           </button>
         ))}
       </div>
+
+      <div className="section-title"><span className="h2">iPhone lock-screen timer</span></div>
+      <button className="card tap" onClick={() => setSetup(true)}>
+        <div className="row">
+          <Icon3D name="phone" size={42} />
+          <div className="grow">
+            <div className="h3">{state.settings?.shortcutReady ? 'Enabled' : 'Set up (1 minute)'}</div>
+            <div className="muted small">Adds an iPhone button to every timer so your Clock app rings even when locked.</div>
+          </div>
+          <Icon name="chevron" size={18} />
+        </div>
+      </button>
+      {setup && <Sheet onClose={() => setSetup(false)}><IPhoneTimerSetup onReady={() => setSetup(false)} /></Sheet>}
 
       <div className="section-title"><span className="h2">Your data</span></div>
       <div className="card stack">

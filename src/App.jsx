@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useStore } from './lib/store'
-import { Icon } from './components/ui'
+import Icon3D from './components/Icons3D'
 import Onboarding from './components/Onboarding'
 import Today from './components/Today'
 import Workout from './components/Workout'
@@ -10,11 +10,11 @@ import Progress from './components/Progress'
 import Help from './components/Help'
 
 const TABS = [
-  ['today', 'Today'],
-  ['plan', 'Plan'],
-  ['library', 'Library'],
-  ['progress', 'Progress'],
-  ['help', 'Help'],
+  ['today', 'Today', 'sun'],
+  ['plan', 'Plan', 'calendar'],
+  ['library', 'Library', 'dumbbell'],
+  ['progress', 'Progress', 'chart'],
+  ['help', 'Help', 'help'],
 ]
 
 export default function App() {
@@ -53,9 +53,9 @@ export default function App() {
           {tab === 'help' && <Help guideId={guideId} setGuideId={setGuideId} onReplay={() => setReplay(true)} />}
 
           <nav className="tabbar">
-            {TABS.map(([id, label]) => (
+            {TABS.map(([id, label, icon]) => (
               <button key={id} className={`tab ${tab === id ? 'on' : ''}`} onClick={() => { setTab(id); if (id === 'help') setGuideId(null) }}>
-                <Icon name={id} />
+                <Icon3D name={icon} size={28} dim={tab !== id} />
                 {label}
               </button>
             ))}

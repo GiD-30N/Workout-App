@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../lib/store'
 import { nextMonday, ymd, parseYmd, fmtDate } from '../lib/date'
 import { Icon } from './ui'
+import Icon3D from './Icons3D'
 
 const WEEK = [
   ['Mon', 'Lower A', 'Strength'],
@@ -16,7 +17,7 @@ const WEEK = [
 function Feature({ ic, title, children }) {
   return (
     <div className="feature">
-      <div className="ic">{ic}</div>
+      <div className={`ic ${typeof ic === 'string' ? 'n' : ''}`}>{ic}</div>
       <div>
         <div className="h3">{title}</div>
         <div className="muted small">{children}</div>
@@ -43,12 +44,12 @@ export default function Onboarding({ onDone, replay = false }) {
 
   const slides = [
     <>
-      <div className="eyebrow">Athlete 12</div>
-      <div className="display">Bigger.<br />Faster.<br /><span className="accent">Fitter.</span></div>
+      <div className="row between"><div className="eyebrow">Athlete 12</div><Icon3D name="bolt" size={56} /></div>
+      <div className="display" style={{ marginTop: 0 }}>Bigger.<br />Faster.<br /><span className="accent">Fitter.</span></div>
       <p className="muted">Your 12-week bodyweight programme for muscle, football performance and stamina. No gym, no equipment — just your body, a chair, a wall and a table.</p>
-      <Feature ic="💪" title="Build muscle">Chest, shoulders, arms, back, legs and core — progressive bodyweight training.</Feature>
-      <Feature ic="⚡" title="Play better football">Sprints, agility, jumps and match-fitness intervals.</Feature>
-      <Feature ic="⏱️" title="Everything tracked">Start date, every workout’s start and end time, rest timers and every time you open the app.</Feature>
+      <Feature ic={<Icon3D name="dumbbell" size={42} />} title="Build muscle">Chest, shoulders, arms, back, legs and core — progressive bodyweight training.</Feature>
+      <Feature ic={<Icon3D name="bolt" size={42} />} title="Play better football">Sprints, agility, jumps and match-fitness intervals.</Feature>
+      <Feature ic={<Icon3D name="stopwatch" size={42} />} title="Everything tracked">Start date, every workout’s start and end time, rest timers and every time you open the app.</Feature>
     </>,
     <>
       <div className="eyebrow">Reality check</div>
@@ -100,7 +101,7 @@ export default function Onboarding({ onDone, replay = false }) {
       </div>
     </>,
     <>
-      <div className="eyebrow">Install</div>
+      <div className="row between"><div className="eyebrow">Install</div><Icon3D name="phone" size={52} /></div>
       <div className="display" style={{ fontSize: 44 }}>Put it on your home screen</div>
       <div className="card stack">
         <div className="row"><span className="num">1</span><span>Open this site in <b>Safari</b> on your iPhone.</span></div>
@@ -108,6 +109,7 @@ export default function Onboarding({ onDone, replay = false }) {
         <div className="row"><span className="num">3</span><span>Scroll and tap <b>Add to Home Screen</b>, then <b>Add</b>.</span></div>
       </div>
       <p className="muted small" style={{ marginTop: 12 }}>It then opens full-screen like an app and works offline. Your data stays on your phone — use Help → Back up data now and then.</p>
+      <p className="muted small">Want timers to ring on the lock screen? Set up the iPhone timer in <b>Help</b> (one minute).</p>
     </>,
     <>
       <div className="eyebrow">{replay ? 'Start date' : 'Last step'}</div>
