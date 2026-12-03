@@ -307,6 +307,33 @@ const ftop = (o = {}) => ({
   hr: { w: [26, -40] }, hl: { w: [-26, -40] }, fr: { a: [10, -7] }, fl: { a: [-10, -7] }, ...o,
 })
 
+
+// ---------- glute focus ----------
+const frogPose = (up) => {
+  // soles together, knees out: seen from the side the feet sit close to the hips
+  const feet = { fn: flat(30), ff: flat(28) }
+  if (!up) return supine({ ...feet, kp: [0.3, -1] })
+  const S = [-52, -13]
+  const pelvis = at(S, 106, R.lum + R.tho)
+  const sp = angOf(sub(S, pelvis))
+  return supine({ pelvis, a1: sp, a2: sp, neck: -90, ...feet, kp: [0.3, -1] })
+}
+// donkey kick from all fours: knee stays bent 90°, sole pushes to the ceiling
+const donkey = (lift) => (lift ? quad({ a1: 100, ff: { fk: [-lift, -lift - 90], fa: 270 - lift + 90 } }) : quad())
+// side-lying leg raise, seen from the front: head at +x, legs to -x
+const sideLie = (raise) => ({
+  view: 'front', pelvis: [0, -11], a1: 92, a2: 92, neck: 94,
+  hr: { w: [58, -14], ls: [1, 0.12] }, hl: { w: [30, -3] },
+  fr: { a: [-91, -8] }, fl: raise ? { a: add([0, -20], mul(dir(-90 - raise), LEG)) } : { a: [-91, -17] },
+  epr: [0, -1], epl: [1, 0], kpr: [0, -1], kpl: [0, -1],
+})
+// butterfly stretch, seen from the front: seated, soles together, knees out
+const butterfly = (knees) => ({
+  view: 'front', pelvis: [0, -14], a1: 180, a2: 180, neck: 180,
+  fr: { a: [5, -6] }, fl: { a: [-5, -6] }, kpr: [1, knees], kpl: [-1, knees],
+  hr: { w: [6, -10] }, hl: { w: [-6, -10] },
+})
+
 // =====================================================================
 
 export const ANIMS = {
@@ -694,11 +721,34 @@ export const ANIMS = {
       { p: { ...supine(), pulse: 1 }, t: 2400, h: 300 },
     ],
   },
+  frogPump: {
+    cue: 'Soles together, knees out, heels near your hips — squeeze the glutes to push the hips up',
+    keys: [{ p: frogPose(false), t: 700, h: 150 }, { p: frogPose(true), t: 600, h: 500 }],
+  },
+  donkeyKick: {
+    cue: 'Knee bent 90°, push the sole of your foot to the ceiling until the thigh is level with your back',
+    keys: [{ p: donkey(0), t: 900, h: 200 }, { p: donkey(90), t: 900, h: 900 }],
+  },
+  sideLeg: {
+    view: 'front',
+    cue: 'Lying on your side, hips stacked — lift the straight top leg to about 45°, toes facing forward',
+    keys: [{ p: sideLie(0), t: 1100, h: 300 }, { p: sideLie(38), t: 1100, h: 900 }],
+  },
+  curtsy: {
+    cue: 'Side view: step back and across behind your front leg, drop the back knee straight down, drive up through the front heel',
+    keys: [{ p: split({ down: false }), t: 1000, h: 300 }, { p: split({ down: true }), t: 1800, h: 400 }],
+  },
+  butterfly: {
+    view: 'front',
+    cue: 'Soles together, sit tall, let the knees drop out — gently flutter, then hold',
+    keys: [{ p: butterfly(-0.6), t: 1000, h: 300 }, { p: butterfly(0.15), t: 1000, h: 1200 }],
+  },
   shuttle: { view: 'diagram', cue: '5 m one way, 10 m back, 5 m through the middle — stay low on every turn', keys: [{ p: {}, t: 4200 }] },
 }
 
 // Turn exercise name + library id into the most exact animation
 const RULES = [
+  [/frog pump/, 'frogPump'], [/donkey/, 'donkeyKick'], [/side-lying/, 'sideLeg'], [/curtsy/, 'curtsy'], [/butterfly|flexibility|pigeon/, 'butterfly'],
   [/nordic/, 'nordic'], [/plank on knees/, 'kneePlank'], [/incline pike/, 'pike'], [/incline push/, 'inclinePushup'], [/knee push|on knees/, 'kneePushup'],
   [/box squat/, 'boxSquat'], [/leg raise, knees bent/, 'legRaiseBent'], [/one-arm assisted/, 'tableRowStraight'], [/bird dog|bear crawl/, 'birddog'], [/drill|a-skip/, 'askip'],
   [/decline/, 'declinePushup'], [/clap/, 'clapPushup'], [/archer/, 'archer'], [/handstand/, 'hspu'], [/pike/, 'pike'],
@@ -722,6 +772,7 @@ const BY_LIB = {
   towelCurl: 'curl', superman: 'superman', plank: 'plank', hollow: 'deadbug', legRaise: 'legRaise', birdDog: 'birddog',
   squat: 'squat', splitSquat: 'splitSquat', cossack: 'cossack', wallSit: 'wallSit', calf: 'calf', bridge: 'bridge', nordic: 'nordic',
   sldl: 'rdl', stepUp: 'stepUp', copenhagen: 'copenhagen', balance: 'balance', pogo: 'pogo', jumps: 'squatJump', lateralBound: 'lateralBound',
+  curtsy: 'curtsy', sideLeg: 'sideLeg', frogPump: 'frogPump', donkeyKick: 'donkeyKick', flexibility: 'butterfly',
   drills: 'askip', sprint: 'sprint', shuttle: 'shuttle', intervals: 'jog', zone2: 'jog', mobility: 'catcow', pelvic: 'breathe', pelvicRelax: 'breathe',
 }
 

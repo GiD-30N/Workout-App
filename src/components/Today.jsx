@@ -115,7 +115,7 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
             </div>
           )
         }
-        const s = buildSession(sid, plan.week, state.levels)
+        const s = buildSession(sid, plan.week, state.levels, state.profile)
         return (
           <div className="hero">
             <div className="eyebrow">Week {plan.week} · Phase {plan.phase} — {PHASES[plan.phase].name}</div>
@@ -123,6 +123,7 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
             <div className="sub">{s.subtitle}</div>
             <p className="muted small" style={{ margin: '8px 0 14px' }}>
               {s.focus}{s.minutes !== '—' && ` · ${s.minutes} min`}{s.exercises.length > 0 && ` · ${s.exercises.length} exercises`}
+              {s.glutes && <><br /><span className="accent">+ Glute & flexibility focus</span></>}
             </p>
             {plan.note && <p className="small" style={{ marginTop: -6 }}>{plan.note}</p>}
             {sid !== 'rest' ? (
@@ -238,7 +239,7 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
 
 export function SessionPreview({ sessionId, week, onClose }) {
   const { state } = useStore()
-  const s = buildSession(sessionId, week, state.levels)
+  const s = buildSession(sessionId, week, state.levels, state.profile)
   return (
     <Sheet onClose={onClose}>
       <div className="eyebrow">Week {week} · Phase {s.phase}</div>

@@ -1,4 +1,4 @@
-import { SESSIONS, WEEKDAY_SESSION, WEEKS } from '../data/sessions.js'
+import { SESSIONS, WEEKDAY_SESSION, WEEKS, COOLDOWN, GLUTE_COOLDOWN, gluteSessionExercises } from '../data/sessions.js'
 import { weekNumber, daysUntil } from './date.js'
 import { LADDERS } from '../data/ladders.js'
 
@@ -38,14 +38,20 @@ const extraOf = (dose = '') => { const m = dose.match(/,\s*(.+)$/); return m ? `
 
 // Build the exact exercise list for a session in a given week.
 // `levels` (from state.levels) picks each core movement's personal variation.
-export function buildSession(sessionId, week, levels = {}) {
+// Glute focus: on by default for women, anyone can switch it in their profile
+const GLUTE_PLAN_IDS = { lowerA: 1, upperA: 1, upperB: 1, lowerB: 1, engine: 1 }
+export const gluteFocus = (profile = {}) => profile.glutes ?? profile.sex === 'female'
+export const cooldownFor = (profile) => (gluteFocus(profile) ? [...COOLDOWN.slice(0, -1), ...GLUTE_COOLDOWN, COOLDOWN[COOLDOWN.length - 1]] : COOLDOWN)
+
+export function buildSession(sessionId, week, levels = {}, profile = {}) {
   const s = SESSIONS[sessionId]
   if (!s) return null
   const phase = phaseOfWeek(week)
   const p = phase - 1
   const info = WEEKS[week - 1]
   const lighter = info?.test // Mon–Thu of test weeks use 2/3 of the sets
-  const exercises = s.exercises.map((e) => {
+  const source = gluteFocus(profile) ? gluteSessionExercises(sessionId, s.exercises) : s.exercises
+  const exercises = source.map((e) => {
     let sets = e.sets[p]
     if (lighter && sets > 1) sets = Math.max(1, Math.ceil((sets * 2) / 3))
     let interval = e.interval ? { ...e.interval[p] } : null
@@ -80,7 +86,7 @@ export function buildSession(sessionId, week, levels = {}) {
       interval,
     }
   })
-  return { ...s, phase, week, exercises, lighter }
+  return { ...s, phase, week, exercises, lighter, cooldown: cooldownFor(profile), glutes: gluteFocus(profile) && !!GLUTE_PLAN_IDS[sessionId] }
 }
 
 export function workoutsInWeek(workouts, startDate, week) {

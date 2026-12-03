@@ -25,7 +25,7 @@ export function buildSteps(plan, isTest) {
   if (isTest) {
     for (const item of TEST_FLOW) {
       if (item === 'warmup') steps.push(...warmSteps(WARMUP, 'Warm-up', 'warmup'))
-      else if (item === 'cooldown') steps.push(...warmSteps(COOLDOWN, 'Cool-down', 'cooldown'))
+      else if (item === 'cooldown') steps.push(...warmSteps(plan?.cooldown || COOLDOWN, 'Cool-down', 'cooldown'))
       else {
         steps.push({ ...item, section: 'Test' })
         if (item.rest) steps.push({ kind: 'rest', section: 'Test', title: 'Rest — recover fully', secs: item.rest })
@@ -50,7 +50,7 @@ export function buildSteps(plan, isTest) {
         }
       }
     })
-    steps.push(...warmSteps(COOLDOWN, 'Cool-down', 'cooldown'))
+    steps.push(...warmSteps(plan?.cooldown || COOLDOWN, 'Cool-down', 'cooldown'))
   }
   steps.push({ kind: 'end', section: 'Done', title: 'Session complete' })
   return steps

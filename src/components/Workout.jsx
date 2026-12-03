@@ -52,7 +52,7 @@ export default function Workout({ onOpenLib, onExit }) {
 
   if (!active) return null
   const isTest = active.sessionId === 'test'
-  const plan = isTest ? null : buildSession(active.sessionId, active.week, state.levels)
+  const plan = isTest ? null : buildSession(active.sessionId, active.week, state.levels, state.profile)
   const elapsed = (Date.now() - new Date(active.startedAt)) / 1000
   const done = active.done || {}
   const guided = active.view !== 'list'
@@ -239,7 +239,7 @@ export default function Workout({ onOpenLib, onExit }) {
           })
         )}
 
-        <Checklist title="Cool-down · 5–8 min" items={COOLDOWN} checks={active.checks?.cooldown} onToggle={(k) => toggleCheck('cooldown', k)} />
+        <Checklist title="Cool-down · 5–8 min" items={plan?.cooldown || COOLDOWN} checks={active.checks?.cooldown} onToggle={(k) => toggleCheck('cooldown', k)} />
 
         <button className="btn primary block" onClick={() => setFinishing(true)}>Finish workout</button>
         {confirmDiscard ? (

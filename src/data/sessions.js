@@ -197,3 +197,42 @@ export const PHASES = {
   2: { name: 'Build', desc: 'Progressive overload, muscle, strength and endurance' },
   3: { name: 'Power', desc: 'Explosive power, athletic performance and muscle' },
 }
+
+// ---------- Glute focus ----------
+// On by default for women (anyone can switch it in their profile).
+// Same fitness week — sprints and runs stay — with extra glute work and
+// flexibility added to the strength days.
+const G = {
+  curtsy: { lib: 'curtsy', type: 'Build (glutes)', names: ['Curtsy lunge', 'Curtsy lunge, 3 s lowering', 'Curtsy lunge, 2 s pause at the bottom'], dose: ['3 × 10/leg', '3 × 12/leg', '3 × 12/leg'], sets: [3, 3, 3], rest: [60, 60, 60] },
+  sideLeg: { lib: 'sideLeg', type: 'Build (side glutes)', names: ['Side-lying leg raise', 'Side-lying leg raise, 2 s hold at top', 'Side-lying leg raise + 10 pulses'], dose: ['3 × 15/side', '3 × 15/side', '3 × 15/side + 10 pulses'], sets: [3, 3, 3], rest: [45, 45, 45] },
+  frog: { lib: 'frogPump', type: 'Build (glutes)', names: ['Frog pump', 'Frog pump, 2 s squeeze', 'Frog pump, 1½ reps'], dose: ['3 × 20', '3 × 25', '3 × 20'], sets: [3, 3, 3], rest: [45, 45, 45] },
+  donkey: { lib: 'donkeyKick', type: 'Build (glutes)', names: ['Donkey kick', 'Donkey kick, 2 s squeeze', 'Donkey kick + 10 pulses'], dose: ['3 × 15/leg', '3 × 15/leg', '3 × 15/leg + 10 pulses'], sets: [3, 3, 3], rest: [45, 45, 45] },
+  flex: { lib: 'flexibility', type: 'Flexibility', names: ['Hip & leg flexibility', 'Hip & leg flexibility', 'Hip & leg flexibility'], dose: ['10 min (pigeon, butterfly, frog, side-split rock)', '10 min', '12 min, longer holds'], sets: [1, 1, 1], rest: [0, 0, 0] },
+}
+// replace: first exercise whose first name matches → new one; after: insert after the matching lib
+export const GLUTE_PLAN = {
+  lowerA: [{ replace: 'Wall sit', with: G.curtsy }, { after: 'curtsy', add: G.sideLeg }],
+  upperA: [{ replace: 'Wide push-up', with: G.frog }],
+  upperB: [{ after: 'superman', add: G.donkey }],
+  lowerB: [{ after: 'copenhagen', add: G.sideLeg }],
+  engine: [{ after: 'mobility', add: G.flex }],
+}
+export const GLUTE_COOLDOWN = [
+  { text: 'Pigeon stretch', cue: 'Front shin across, back leg long, sink your hips. 40 s per side — switch at halfway.', secs: 80 },
+  { text: 'Butterfly stretch', cue: 'Soles together, knees out, sit tall, then lean forward gently.', secs: 40, demo: 'flexibility' },
+]
+export const gluteSessionExercises = (sessionId, list) => {
+  const ops = GLUTE_PLAN[sessionId]
+  if (!ops) return list
+  let out = [...list]
+  for (const op of ops) {
+    if (op.replace) {
+      const i = out.findIndex((e) => e.names[0] === op.replace)
+      if (i >= 0) out[i] = op.with
+    } else {
+      const i = out.findIndex((e) => e.lib === op.after)
+      out.splice(i >= 0 ? i + 1 : out.length, 0, op.add)
+    }
+  }
+  return out
+}

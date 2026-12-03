@@ -4,7 +4,7 @@ import { SESSIONS } from '../data/sessions'
 import { GUIDES } from '../data/guides'
 import { Icon, Sheet } from './ui'
 
-const GROUPS = ['All', 'Upper', 'Core', 'Legs', 'Power', 'Endure', 'Mobility', 'Pelvic']
+const GROUPS = ['All', 'Upper', 'Core', 'Legs', 'Glutes', 'Power', 'Endure', 'Mobility', 'Pelvic']
 
 export default function Library({ onOpen }) {
   const [q, setQ] = useState('')
