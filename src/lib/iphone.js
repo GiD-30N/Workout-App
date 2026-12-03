@@ -14,7 +14,7 @@ export const AUTO_MIN_INTERVAL_PHASE = 60
 
 // Returns true if the timer was handed to the iPhone
 export function autoIPhoneTimer(settings, seconds) {
-  if (!settings?.shortcutReady || settings.autoIPhone === false) return false
+  if (!settings?.shortcutReady) return false
   if (seconds < 5) return false
   runIPhoneTimer(seconds, settings.shortcutName || DEFAULT_SHORTCUT)
   return true

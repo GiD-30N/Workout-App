@@ -98,7 +98,7 @@ export default function Help({ guideId, setGuideId, onReplay }) {
           <Icon name="chevron" size={18} />
         </div>
       </button>
-      {setup && <Sheet onClose={() => setSetup(false)}><IPhoneTimerSetup onReady={() => setSetup(false)} /></Sheet>}
+      {setup && <Sheet onClose={() => setSetup(false)}><IPhoneTimerSetup /></Sheet>}
 
       <div className="section-title"><span className="h2">Your data</span></div>
       <div className="card stack">

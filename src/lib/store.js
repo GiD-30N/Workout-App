@@ -16,7 +16,7 @@ const EMPTY = {
   tests: {}, // { d0: { pushups: '22', ... }, w4: {...} }
   weights: [], // [{ at: ISO, kg: number }]
   weekNotes: {}, // { 1: 'text' }
-  settings: { shortcutName: 'Athlete Timer', shortcutReady: false, autoIPhone: true },
+  settings: { shortcutName: 'Athlete Timer', shortcutReady: false },
 }
 
 function load() {

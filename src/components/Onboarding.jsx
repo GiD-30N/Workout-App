@@ -109,7 +109,7 @@ export default function Onboarding({ onDone, replay = false }) {
         <div className="row"><span className="num">3</span><span>Scroll and tap <b>Add to Home Screen</b>, then <b>Add</b>.</span></div>
       </div>
       <p className="muted small" style={{ marginTop: 12 }}>It then opens full-screen like an app and works offline. Your data stays on your phone — use Help → Back up data now and then.</p>
-      <p className="muted small">Want timers to ring on the lock screen? Set up the iPhone timer in <b>Help</b> (one minute).</p>
+      <p className="muted small">Want timers to ring on the lock screen? Do the one-minute iPhone timer setup in <b>Help</b> — after that it’s fully automatic.</p>
     </>,
     <>
       <div className="eyebrow">{replay ? 'Start date' : 'Last step'}</div>

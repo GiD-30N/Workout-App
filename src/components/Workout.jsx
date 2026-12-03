@@ -221,7 +221,6 @@ export default function Workout({ onOpenLib, onExit }) {
           onSkip={onTimerFinish}
           onAdd={() => setTimer((t) => ({ ...t, endAt: t.endAt + 15000, total: t.total + 15, iphone: false }))}
           onNeedSetup={() => setSetup(true)}
-          onIPhoneSent={() => setTimer((t) => ({ ...t, iphone: true }))}
         />
       )}
       {interval && (
@@ -236,7 +235,7 @@ export default function Workout({ onOpenLib, onExit }) {
       {setup && (
         <div style={{ position: 'relative', zIndex: 70 }}>
           <Sheet onClose={() => setSetup(false)}>
-            <IPhoneTimerSetup onReady={() => setSetup(false)} />
+            <IPhoneTimerSetup />
           </Sheet>
         </div>
       )}
