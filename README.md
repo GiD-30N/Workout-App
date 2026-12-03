@@ -37,7 +37,8 @@ src/
   components/
     Onboarding.jsx ← first-run intro (replayable from Help)
     Today.jsx      ← today's session, week strip, swap session, log a match
-    Workout.jsx    ← live workout: elapsed clock, set buttons, warm-up and cool-down
+    Workout.jsx    ← live workout screen: clock, Guided / Full list switch, finish
+    GuidedPlayer.jsx ← one step at a time: Start → timer → rings → next; Done for rep sets; auto rests; Skip/Back; guided tests
     Timers.jsx     ← rest/hold timer card + full-screen interval timer
     TestForm.jsx   ← Day 0 / Week 4 / 8 / 12 test entry
     Plan.jsx       ← weekly timetable per phase + 12-week progression

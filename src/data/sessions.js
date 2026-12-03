@@ -156,24 +156,25 @@ export const SESSIONS = {
 export const WEEKDAY_SESSION = ['rest', 'lowerA', 'upperA', 'athletic', 'upperB', 'lowerB', 'engine']
 export const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
+// Warm-up and cool-down: secs = timed step (Start → rings → next); no secs = tap Done
 export const WARMUP = [
-  'Jog in place or rope-less skipping — 2 min, to a light sweat',
-  'Arm circles — 10 forward, 10 back',
-  'Cat-cow — 8 slow reps',
-  "World's greatest stretch — 4/side",
-  'Leg swings — 10 front-back + 10 side-to-side per leg',
-  'Bodyweight squats × 10 and glute bridges × 10',
-  'Inchworm to push-up — 5 reps',
-  'One easy set of the first exercise at half effort',
+  { text: 'Jog in place or rope-less skipping', cue: 'Ease up to a light sweat.', secs: 120 },
+  { text: 'Arm circles', cue: '10 forward, then 10 back. Big, controlled circles.', secs: 30 },
+  { text: 'Cat-cow', cue: 'On hands and knees, round then arch your back. 8 slow reps.', secs: 40 },
+  { text: "World's greatest stretch", cue: 'Lunge, elbow to instep, rotate your arm to the sky. 4 per side.', secs: 60 },
+  { text: 'Leg swings', cue: '10 front-to-back and 10 side-to-side per leg. Hold a wall.', secs: 60 },
+  { text: 'Squats and glute bridges', cue: '10 bodyweight squats, then 10 glute bridges.', secs: 60 },
+  { text: 'Inchworm to push-up', cue: 'Walk hands out, 1 push-up, walk back. 5 reps.', secs: 45 },
+  { text: 'One easy set of the first exercise', cue: 'Half effort — just rehearse the movement.' },
 ]
 
 export const COOLDOWN = [
-  'Walk or stand 2 min — breathe in 4 s through the nose, out 6 s',
-  'Doorway chest stretch — 30–45 s',
-  'Kneeling hip flexor stretch — 30–45 s/side',
-  'Lying hamstring stretch — 30–45 s/side',
-  'Wall calf stretch — 30–45 s/side',
-  "Child's pose — 30–45 s",
+  { text: 'Walk and breathe', cue: 'In 4 s through the nose, out 6 s. Let your heart rate come down.', secs: 120 },
+  { text: 'Doorway chest stretch', cue: 'Forearms on a door frame, step through gently.', secs: 40 },
+  { text: 'Kneeling hip flexor stretch', cue: '40 s per side — switch at halfway.', secs: 80 },
+  { text: 'Lying hamstring stretch', cue: '40 s per side — switch at halfway.', secs: 80 },
+  { text: 'Wall calf stretch', cue: '40 s per side — switch at halfway.', secs: 80 },
+  { text: "Child's pose", cue: 'Knees wide, arms long, breathe into your lower back.', secs: 40 },
 ]
 
 export const WEEKS = [

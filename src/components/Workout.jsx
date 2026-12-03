@@ -10,6 +10,7 @@ import { Icon, Badge, Sheet, useTick } from './ui'
 import { RestTimer, IntervalTimer } from './Timers'
 import TestForm from './TestForm'
 import { IPhoneTimerSetup } from './IPhoneTimer'
+import GuidedPlayer from './GuidedPlayer'
 
 function Checklist({ title, items, checks = [], onToggle }) {
   const [open, setOpen] = useState(true)
@@ -25,7 +26,7 @@ function Checklist({ title, items, checks = [], onToggle }) {
           {items.map((it, k) => (
             <button key={k} className="checkrow" onClick={() => onToggle(k)}>
               <span className={`checkbox ${checks[k] ? 'on' : ''}`}>{checks[k] && <Icon name="check" size={14} stroke={3} />}</span>
-              <span className={`small ${checks[k] ? 'muted' : ''}`}>{it}</span>
+              <span className={`small ${checks[k] ? 'muted' : ''}`}>{it.text}{it.secs ? ` — ${fmtRest(it.secs)}` : ''}</span>
             </button>
           ))}
         </div>
@@ -51,6 +52,7 @@ export default function Workout({ onOpenLib, onExit }) {
   const plan = isTest ? null : buildSession(active.sessionId, active.week)
   const elapsed = (Date.now() - new Date(active.startedAt)) / 1000
   const done = active.done || {}
+  const guided = active.view !== 'list'
 
   const setsTotal = plan ? plan.exercises.reduce((a, e) => a + e.sets, 0) : 0
   const setsDone = Object.keys(done).length
@@ -145,6 +147,25 @@ export default function Workout({ onOpenLib, onExit }) {
         {!isTest && <div className="progress" style={{ marginTop: 10 }}><i style={{ width: `${setsTotal ? (setsDone / setsTotal) * 100 : 0}%` }} /></div>}
       </div>
 
+      <div className="seg" style={{ marginBottom: 14 }}>
+        <button className={guided ? 'on' : ''} onClick={() => patchActive(() => ({ view: 'guided' }))}>Guided</button>
+        <button className={!guided ? 'on' : ''} onClick={() => patchActive(() => ({ view: 'list' }))}>Full list</button>
+      </div>
+
+      {guided ? (
+        <div className="stack">
+          <GuidedPlayer plan={plan} isTest={isTest} point={active.point} onOpenLib={onOpenLib} onFinish={() => setFinishing(true)} onNeedSetup={() => setSetup(true)} />
+          <div className="row" style={{ marginTop: 6 }}>
+            <button className="btn ghost grow" onClick={() => setFinishing(true)}>Finish now</button>
+            <button className="btn ghost grow" onClick={onExit}>Minimise</button>
+            {confirmDiscard ? (
+              <button className="btn danger grow" onClick={discard}>Confirm</button>
+            ) : (
+              <button className="btn ghost danger grow" onClick={() => setConfirmDiscard(true)}>Discard</button>
+            )}
+          </div>
+        </div>
+      ) : (
       <div className="stack">
         <Checklist title="Warm-up · 10 min" items={WARMUP} checks={active.checks?.warmup} onToggle={(k) => toggleCheck('warmup', k)} />
 
@@ -213,6 +234,7 @@ export default function Workout({ onOpenLib, onExit }) {
           </div>
         )}
       </div>
+      )}
 
       {timer && (
         <RestTimer

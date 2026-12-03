@@ -35,3 +35,20 @@ export const LEVELS = [
   { id: 'jump', beg: 2.0, adv: 2.4, better: 'up' },
   { id: 'rhr', beg: 75, adv: 60, better: 'down' },
 ]
+
+// Guided order for a test session. 'warmup' / 'cooldown' expand to those steps.
+export const TEST_FLOW = [
+  { kind: 'info', title: 'What this test is', body: 'This isn’t a workout — it’s a measurement. You do each test once at full effort and the app records your numbers. You repeat the same test in Weeks 4, 8 and 12 to see exactly how much you’ve improved. It takes about 60–75 minutes. Rest fully between tests so each result is your real best.' },
+  { kind: 'measure', ids: ['weight', 'chest', 'armRelaxed', 'armFlexed', 'waist', 'rhr'], title: 'Body measurements', body: 'Fill in what you can now. Weight and resting heart rate are best taken first thing this morning — enter those if you have them, or add them tomorrow morning in Progress.' },
+  'warmup',
+  { kind: 'maxreps', id: 'pushups', title: 'Max push-ups', body: 'Chest to fist height, body straight, no resting at the top. Stop when your form breaks, then enter how many you did.', rest: 180 },
+  { kind: 'maxreps', id: 'squats', title: 'Max bodyweight squats', body: 'Thighs to parallel, no pausing. Stop when your form breaks.', rest: 180 },
+  { kind: 'maxreps', id: 'rows', title: 'Max table rows', body: 'Under a sturdy table, knees bent, chest to the edge every rep.', rest: 120 },
+  { kind: 'stopwatch', id: 'plank', title: 'Plank hold', body: 'Forearms down, straight line. Tap Start when you’re in position and Stop when your hips sag.', rest: 120 },
+  { kind: 'stopwatch', id: 'wallsit', title: 'Wall sit', body: 'Back on the wall, thighs parallel. Start when in position, Stop when you can’t hold it.', rest: 180 },
+  { kind: 'maxreps', id: 'bulgarian', title: 'Bulgarian split squats', body: 'Rear foot on a chair. Max clean reps on each leg — enter your weaker leg’s number.', rest: 180 },
+  { kind: 'input', id: 'jump', title: 'Standing broad jump', body: 'Two feet, swing and jump, land and hold. Best of 3. Measure from the start line to your back heel.', placeholder: '2.10', rest: 90 },
+  { kind: 'input', id: 'sprint', title: '30 m sprint', body: 'Outside, from a standing start — a friend times you on their phone. Best of 2, with 3 minutes’ rest between.', placeholder: '4.80', rest: 180 },
+  { kind: 'stopwatch', id: 'run', format: 'mmss', title: '2.4 km run', body: 'Last test. Run 2.4 km as fast as you can at a steady pace. Tap Start as you set off and Stop at the finish.' },
+  'cooldown',
+]
