@@ -3,6 +3,8 @@ import { useStore } from '../lib/store'
 import { nextMonday, ymd, parseYmd, fmtDate } from '../lib/date'
 import { Icon } from './ui'
 import Icon3D from './Icons3D'
+import { Sheet } from './ui'
+import { RestoreForm } from './Cloud'
 
 const WEEK = [
   ['Mon', 'Lower A', 'Strength'],
@@ -33,6 +35,7 @@ export default function Onboarding({ onDone, replay = false }) {
   const monday = ymd(nextMonday())
   const [choice, setChoice] = useState(state.startDate ? 'keep' : today === monday ? 'today' : 'monday')
   const [custom, setCustom] = useState(state.startDate || today)
+  const [restoring, setRestoring] = useState(false)
 
   const startFor = () => ({ keep: state.startDate, today, monday, custom })[choice]
 
@@ -50,6 +53,11 @@ export default function Onboarding({ onDone, replay = false }) {
       <Feature ic={<Icon3D name="dumbbell" size={42} />} title="Build muscle">Chest, shoulders, arms, back, legs and core — progressive bodyweight training.</Feature>
       <Feature ic={<Icon3D name="bolt" size={42} />} title="Play better football">Sprints, agility, jumps and match-fitness intervals.</Feature>
       <Feature ic={<Icon3D name="stopwatch" size={42} />} title="Everything tracked">Start date, every workout’s start and end time, rest timers and every time you open the app.</Feature>
+      {!replay && (
+        <button className="card tap" style={{ marginTop: 10 }} onClick={() => setRestoring(true)}>
+          <div className="row"><Icon3D name="phone" size={34} /><div className="grow"><div className="h3">Used Athlete 12 before?</div><div className="muted small">Restore your data with your backup passphrase</div></div></div>
+        </button>
+      )}
     </>,
     <>
       <div className="eyebrow">Reality check</div>
@@ -150,6 +158,13 @@ export default function Onboarding({ onDone, replay = false }) {
 
   return (
     <div className="onb">
+      {restoring && (
+        <Sheet onClose={() => setRestoring(false)}>
+          <div className="h2" style={{ marginBottom: 6 }}>Restore your data</div>
+          <p className="muted small">Enter the passphrase you chose for cloud backup. Everything comes back: start date, workouts, tests, weights and food log.</p>
+          <RestoreForm onRestored={() => { setRestoring(false); onDone() }} />
+        </Sheet>
+      )}
       <div className="row">
         <div className="dots grow">{slides.map((_, k) => <i key={k} className={k <= i ? 'on' : ''} />)}</div>
         {replay ? (

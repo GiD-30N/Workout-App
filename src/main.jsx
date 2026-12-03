@@ -10,6 +10,9 @@ import './index.css'
 import App from './App.jsx'
 import { StoreProvider } from './lib/store.js'
 
+// Ask the browser not to clear this app's data when space runs low
+navigator.storage?.persist?.().catch(() => {})
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <StoreProvider>

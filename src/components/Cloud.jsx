@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store'
-import { newSyncCode, normaliseCode, pushBackup, pullBackup, syncErrorText } from '../lib/sync'
+import { pushBackup, pullBackup, syncErrorText, codeFromPassphrase, passphraseProblem, keyFor } from '../lib/sync'
 import { buildIcs } from '../lib/ics'
 import { fmtDateTime, ymd, nextMonday } from '../lib/date'
 import Icon3D from './Icons3D'
@@ -61,6 +61,32 @@ export function Reminders() {
   )
 }
 
+// ---------- restore (used here and on the first screen of a fresh install) ----------
+export function RestoreForm({ onRestored }) {
+  const { state, replaceAll } = useStore()
+  const [input, setInput] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const restore = async () => {
+    setBusy(true); setErr('')
+    try {
+      const key = await keyFor(input)
+      const { data, updatedAt } = await pullBackup(key)
+      replaceAll({ ...data, active: state.active, settings: { ...(data.settings || {}), syncCode: key, lastSyncAt: updatedAt } })
+      onRestored && onRestored(updatedAt)
+    } catch (e) {
+      setErr(syncErrorText(e))
+    } finally { setBusy(false) }
+  }
+  return (
+    <div className="stack">
+      <input className="input" type="password" placeholder="Your backup passphrase (or old sync code)" value={input} onChange={(e) => setInput(e.target.value)} autoComplete="current-password" />
+      <button className="btn primary block" onClick={restore} disabled={busy || input.trim().length < 8}>{busy ? 'Restoring…' : 'Restore my data'}</button>
+      {err && <div className="small" style={{ color: 'var(--orange)' }}>{err}</div>}
+    </div>
+  )
+}
+
 // ---------- cloud backup & sync ----------
 export function CloudBackup() {
   const { state, update, replaceAll } = useStore()
@@ -68,7 +94,9 @@ export function CloudBackup() {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
-  const [input, setInput] = useState('')
+  const [pass, setPass] = useState('')
+  const [pass2, setPass2] = useState('')
+  const [found, setFound] = useState(null) // existing backup found for this passphrase
   const [notConfigured, setNotConfigured] = useState(false)
   const setSettings = (patch) => update((s) => ({ settings: { ...(s.settings || {}), ...patch } }))
 
@@ -80,25 +108,41 @@ export function CloudBackup() {
     } finally { setBusy(false) }
   }
 
+  const problem = pass ? passphraseProblem(pass) : ''
+  const mismatch = pass2 && pass !== pass2
+
   const turnOn = () => run(async () => {
-    const c = newSyncCode()
-    const at = await pushBackup(c, state)
-    setSettings({ syncCode: c, lastSyncAt: at })
-    setMsg('Cloud backup is on. Save your code somewhere safe.')
+    const key = await codeFromPassphrase(pass)
+    // Never overwrite a backup that already exists for this passphrase without asking
+    try {
+      const existing = await pullBackup(key)
+      setFound({ key, ...existing })
+      return
+    } catch (e) {
+      if (e?.message !== 'not_found') throw e
+    }
+    const at = await pushBackup(key, state)
+    setSettings({ syncCode: key, lastSyncAt: at, syncMode: 'passphrase' })
+    setPass(''); setPass2('')
+    setMsg('Cloud backup is on. Remember your passphrase — it’s the only way to get your data back.')
+  })
+
+  const useFound = () => {
+    replaceAll({ ...found.data, active: state.active, settings: { ...(found.data.settings || {}), syncCode: found.key, lastSyncAt: found.updatedAt, syncMode: 'passphrase' } })
+    setFound(null); setPass(''); setPass2('')
+    setMsg(`Restored your backup from ${fmtDateTime(found.updatedAt)}. Backup is on.`)
+  }
+  const overwrite = () => run(async () => {
+    const at = await pushBackup(found.key, state)
+    setSettings({ syncCode: found.key, lastSyncAt: at, syncMode: 'passphrase' })
+    setFound(null); setPass(''); setPass2('')
+    setMsg('Backup replaced with the data on this phone. Backup is on.')
   })
 
   const backupNow = () => run(async () => {
     const at = await pushBackup(code, state)
     setSettings({ lastSyncAt: at })
     setMsg('Backed up.')
-  })
-
-  const restore = () => run(async () => {
-    const c = normaliseCode(input)
-    const { data, updatedAt } = await pullBackup(c)
-    replaceAll({ ...data, active: state.active, settings: { ...(data.settings || {}), syncCode: c, lastSyncAt: updatedAt } })
-    setMsg(`Restored backup from ${fmtDateTime(updatedAt)}.`)
-    setInput('')
   })
 
   return (
@@ -114,40 +158,48 @@ export function CloudBackup() {
       {code ? (
         <>
           <div className="card tight">
-            <div className="eyebrow">Your sync code</div>
-            <div style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 17, fontWeight: 700, letterSpacing: 1, margin: '4px 0' }}>{code}</div>
-            <div className="muted tiny">Enter this on a new phone to get everything back. Keep it private — anyone with it can read your backup.</div>
-            <button className="btn sm" style={{ marginTop: 8 }} onClick={() => navigator.clipboard?.writeText(code).then(() => setMsg('Code copied.'))}>Copy code</button>
+            <div className="small accent" style={{ fontWeight: 650 }}>✓ Backup is on</div>
+            <div className="muted small">{state.settings?.lastSyncAt ? `Last backup ${fmtDateTime(state.settings.lastSyncAt)}` : 'Not backed up yet'} · backs up automatically a few seconds after every change.</div>
+            <div className="muted tiny" style={{ marginTop: 6 }}>
+              {state.settings?.syncMode === 'passphrase' ? 'To get your data on a new phone or after reinstalling: open the app and tap “Restore my data” with your passphrase.' : <>Your sync code: <b style={{ fontFamily: 'ui-monospace, Menlo, monospace' }}>{code}</b></>}
+            </div>
           </div>
-          <div className="muted small">{state.settings?.lastSyncAt ? `Last backup ${fmtDateTime(state.settings.lastSyncAt)} · backs up automatically after changes` : 'Not backed up yet'}</div>
           <button className="btn block" onClick={backupNow} disabled={busy}>{busy ? 'Working…' : 'Back up now'}</button>
-          <button className="btn ghost sm" onClick={() => setSettings({ syncCode: null })}>Turn off on this phone</button>
+          <button className="btn ghost sm" onClick={() => setSettings({ syncCode: null, syncMode: null })}>Turn off on this phone</button>
         </>
+      ) : found ? (
+        <div className="card tight stack">
+          <div className="h3">A backup already exists for this passphrase</div>
+          <div className="muted small">Saved {fmtDateTime(found.updatedAt)} · {(found.data.workouts || []).length} workouts. Which data do you want to keep?</div>
+          <button className="btn primary block" onClick={useFound} disabled={busy}>Use the backup (recommended)</button>
+          <button className="btn block" onClick={overwrite} disabled={busy}>Replace it with this phone’s data</button>
+          <button className="btn ghost sm" onClick={() => setFound(null)}>Cancel</button>
+        </div>
       ) : (
-        <button className="btn primary block" onClick={turnOn} disabled={busy}>{busy ? 'Working…' : 'Turn on cloud backup'}</button>
+        <div className="card tight stack">
+          <div className="eyebrow">Choose a backup passphrase</div>
+          <div className="muted tiny">Something only you would know and won’t forget — e.g. three or four words. It’s the key to your backup, so anyone who knows it could read your fitness data.</div>
+          <input className="input" type="password" placeholder="Passphrase" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" />
+          <input className="input" type="password" placeholder="Type it again" value={pass2} onChange={(e) => setPass2(e.target.value)} autoComplete="new-password" />
+          {problem && <div className="tiny" style={{ color: 'var(--orange)' }}>{problem}</div>}
+          {mismatch && <div className="tiny" style={{ color: 'var(--orange)' }}>The two don’t match yet.</div>}
+          <button className="btn primary block" onClick={turnOn} disabled={busy || !pass || !!problem || pass !== pass2}>{busy ? 'Working…' : 'Turn on cloud backup'}</button>
+        </div>
       )}
 
-      <div className="card tight">
-        <div className="eyebrow" style={{ marginBottom: 6 }}>New phone? Restore from a code</div>
-        <div className="row">
-          <input className="input grow" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" value={input} onChange={(e) => setInput(e.target.value)} autoCapitalize="characters" />
-          <button className="btn" onClick={restore} disabled={busy || normaliseCode(input).length < 16}>Restore</button>
+      {!code && !found && (
+        <div className="card tight">
+          <div className="eyebrow" style={{ marginBottom: 6 }}>New phone or reinstalled? Restore</div>
+          <RestoreForm onRestored={(at) => setMsg(`Restored your backup from ${fmtDateTime(at)}.`)} />
         </div>
-        <div className="muted tiny" style={{ marginTop: 6 }}>Replaces the data on this phone with the backup.</div>
-      </div>
+      )}
 
       {msg && <div className="small accent">{msg}</div>}
       {err && <div className="small" style={{ color: 'var(--orange)' }}>{err}</div>}
 
       {notConfigured && (
         <div className="card tight small">
-          <b>One-time setup (Vercel, ~2 min):</b>
-          <ol style={{ margin: '6px 0 0', paddingLeft: 18 }}>
-            <li>Open your project on vercel.com → <b>Storage</b> tab.</li>
-            <li>Tap <b>Create Database</b> → <b>Upstash for Redis</b> (free) → create and <b>Connect</b> it to this project.</li>
-            <li>Go to <b>Deployments</b> → on the latest one tap <b>⋯ → Redeploy</b>.</li>
-            <li>Come back here and tap <b>Turn on cloud backup</b>.</li>
-          </ol>
+          <b>Cloud storage isn’t connected yet.</b> In Vercel: project → <b>Storage</b> → create <b>Upstash for Redis</b> (free) → <b>Connect</b> to Workout-App → <b>Deployments</b> → latest → <b>⋯ Redeploy</b>.
         </div>
       )}
     </div>

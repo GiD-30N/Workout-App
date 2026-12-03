@@ -37,3 +37,26 @@ export const syncErrorText = (e) =>
     bad_code: 'That code doesn’t look right.',
     too_large: 'Backup is too large.',
   })[e?.message] || 'Couldn’t reach the cloud. Check your internet and try again.'
+
+// A passphrase you can remember is turned into the private backup key.
+// Same passphrase on any phone → same backup. Stronger passphrase = safer.
+export async function codeFromPassphrase(pass) {
+  const clean = pass.trim().toLowerCase().replace(/\s+/g, ' ')
+  const bytes = new TextEncoder().encode(`athlete12|${clean}`)
+  const hash = await crypto.subtle.digest('SHA-256', bytes)
+  const hex = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase()
+  return `P-${hex.slice(0, 40)}`
+}
+
+export const looksLikeCode = (s) => /^[A-Z0-9]{5}(-[A-Z0-9]{5}){3}$/.test(normaliseCode(s)) || /^P-[A-F0-9]{40}$/.test(normaliseCode(s))
+
+export const passphraseProblem = (p) => {
+  const t = p.trim()
+  if (t.length < 12) return 'Use at least 12 characters — e.g. three or four words you’ll remember.'
+  if (t.split(/\s+/).length < 2 && !/\d/.test(t)) return 'Add another word or some numbers to make it harder to guess.'
+  return ''
+}
+
+export async function keyFor(input) {
+  return looksLikeCode(input) ? normaliseCode(input) : codeFromPassphrase(input)
+}
