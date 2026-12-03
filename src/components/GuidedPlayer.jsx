@@ -56,25 +56,29 @@ export function buildSteps(plan, isTest) {
 }
 
 // ---------- countdown (timed items, holds, rests) ----------
-function Countdown({ step, autoStart, onDone, onNeedSetup }) {
-  const { state } = useStore()
-  const [endAt, setEndAt] = useState(null)
-  const [pausedLeft, setPausedLeft] = useState(null)
-  const [total, setTotal] = useState(step.secs)
-  const [sent, setSent] = useState(false)
+function Countdown({ step, stepIndex, autoStart, onDone, onNeedSetup }) {
+  // Timer state is saved with the workout (state.active.timer), so leaving the app,
+  // locking the phone or iOS reloading the page never resets it.
+  const { state, update } = useStore()
+  const saved = state.active?.timer?.step === stepIndex ? state.active.timer : null
+  const endAt = saved?.endAt ?? null
+  const pausedLeft = saved?.pausedLeft ?? null
+  const total = saved?.total ?? step.secs
+  const sent = !!saved?.sent
   const fired = useRef(false)
   useTick(250, !!endAt)
 
+  const setTimer = (t) => update((s) => ({ active: s.active ? { ...s.active, timer: t ? { step: stepIndex, ...t } : null } : s.active }))
+
   const start = (secs = step.secs) => {
     unlockAudio()
-    setEndAt(Date.now() + secs * 1000)
-    setPausedLeft(null)
-    // Rests and holds always go to the iPhone; other timed items when 1 min+
-    if (step.kind === 'rest' || step.kind === 'hold' || secs >= 60) setSent(autoIPhoneTimer(state.settings, secs))
+    // Every timer goes to the iPhone Clock (if set up), so it rings even when locked
+    const handed = autoIPhoneTimer(state.settings, secs)
+    setTimer({ endAt: Date.now() + secs * 1000, pausedLeft: null, total: secs, sent: handed })
   }
 
   useEffect(() => {
-    if (autoStart) start()
+    if (autoStart && !saved) start()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -102,10 +106,11 @@ function Countdown({ step, autoStart, onDone, onNeedSetup }) {
       ) : (
         <div className="row">
           <button className="btn grow" onClick={() => {
-            if (pausedLeft != null) { setEndAt(Date.now() + pausedLeft * 1000); setPausedLeft(null) } else setPausedLeft(left)
+            if (pausedLeft != null) setTimer({ ...saved, endAt: Date.now() + pausedLeft * 1000, pausedLeft: null })
+            else setTimer({ ...saved, pausedLeft: left })
           }}>{pausedLeft != null ? 'Resume' : 'Pause'}</button>
           {step.kind === 'rest' && (
-            <button className="btn grow" onClick={() => { setEndAt((e) => e + 15000); setTotal((t) => t + 15) }}>+15 s</button>
+            <button className="btn grow" onClick={() => setTimer({ ...saved, endAt: endAt + 15000, total: total + 15 })}>+15 s</button>
           )}
           <IPhoneStatus sent={sent} onNeedSetup={onNeedSetup} />
         </div>
@@ -152,15 +157,16 @@ export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish,
   const steps = useMemo(() => buildSteps(plan, isTest), [plan, isTest])
   const i = Math.min(active.step || 0, steps.length - 1)
   const step = steps[i]
-  const [interval, setIntervalOpen] = useState(false)
+  const interval = state.active?.interval?.step === i
+  const setIntervalOpen = (on) => patch(() => ({ interval: on ? { step: i, startAt: Date.now(), pausedAt: null, pausedMs: 0 } : null }))
   const testVals = (isTest && state.tests[point]) || {}
 
   const patch = (fn) => update((s) => ({ active: { ...s.active, ...fn(s.active) } }))
-  const go = (n) => patch(() => ({ step: Math.max(0, Math.min(steps.length - 1, n)) }))
+  const go = (n) => patch(() => ({ step: Math.max(0, Math.min(steps.length - 1, n)), timer: null }))
 
   const complete = () => {
     patch((a) => {
-      const next = { step: i + 1 }
+      const next = { step: i + 1, timer: null }
       if (step.key) next.done = { ...(a.done || {}), [step.key]: new Date().toISOString() }
       if (step.check) {
         const [list, k] = step.check
@@ -194,7 +200,7 @@ export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish,
     case 'hold':
     case 'rest':
       body = (
-        <Countdown key={i} step={step} autoStart={step.kind === 'rest'} onNeedSetup={onNeedSetup} onDone={() => (step.kind === 'rest' ? go(i + 1) : complete())} />
+        <Countdown key={i} step={step} stepIndex={i} autoStart={step.kind === 'rest'} onNeedSetup={onNeedSetup} onDone={() => (step.kind === 'rest' ? go(i + 1) : complete())} />
       )
       break
     case 'reps':
@@ -309,7 +315,9 @@ export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish,
           cfg={step.ex.interval}
           title={step.title}
           onClose={() => setIntervalOpen(false)}
-          onComplete={() => { setIntervalOpen(false); complete() }}
+          saved={state.active.interval}
+          onSave={(t) => patch((a) => ({ interval: { ...a.interval, ...t } }))}
+          onComplete={() => { patch(() => ({ interval: null })); complete() }}
           onNeedSetup={onNeedSetup}
         />
       )}

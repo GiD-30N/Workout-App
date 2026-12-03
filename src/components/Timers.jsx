@@ -61,13 +61,19 @@ function buildPhases(cfg) {
 }
 
 // Full-screen work/rest interval timer (intervals, 4×4, repeated sprints, runs)
-export function IntervalTimer({ cfg, title, onClose, onComplete, onNeedSetup }) {
+export function IntervalTimer({ cfg, title, onClose, onComplete, onNeedSetup, saved, onSave }) {
   const phases = useMemo(() => buildPhases(cfg), [cfg])
   const total = phases.reduce((a, p) => a + p.dur, 0)
-  const [startAt] = useState(() => Date.now())
-  const [pausedAt, setPausedAt] = useState(null)
-  const [pausedMs, setPausedMs] = useState(0)
-  const lastIdx = useRef(0)
+  // When `saved`/`onSave` are given (guided mode) the timer survives leaving the app
+  const [localStart] = useState(() => Date.now())
+  const [localPausedAt, setLocalPausedAt] = useState(null)
+  const [localPausedMs, setLocalPausedMs] = useState(0)
+  const startAt = saved?.startAt ?? localStart
+  const pausedAt = saved ? saved.pausedAt : localPausedAt
+  const pausedMs = saved ? saved.pausedMs || 0 : localPausedMs
+  const setPausedAt = (v) => (onSave ? onSave({ pausedAt: v }) : setLocalPausedAt(v))
+  const setPausedMs = (fn) => (onSave ? onSave({ pausedMs: fn(pausedMs) }) : setLocalPausedMs(fn))
+  const lastIdx = useRef(-1)
   const [sentIdx, setSentIdx] = useState(null)
   const { state } = useStore()
   useTick(250)
@@ -91,12 +97,17 @@ export function IntervalTimer({ cfg, title, onClose, onComplete, onNeedSetup }) 
       else {
         beep(1, phases[idx].kind === 'work' ? 990 : 660)
         // Hand long phases (4×4 rounds, set rests, runs) to the iPhone Clock automatically
-        if (phases[idx].dur >= AUTO_MIN_INTERVAL_PHASE && !pausedAt && document.visibilityState === 'visible') {
-          if (autoIPhoneTimer(state.settings, left)) setSentIdx(idx)
-        }
+        // Don't re-send a phase that was already handed over (e.g. after iOS reloads the app)
+        const already = saved ? saved.sentIdx === idx : false
+        if (!already && phases[idx].dur >= AUTO_MIN_INTERVAL_PHASE && phases[idx].kind !== 'ready' && !pausedAt && document.visibilityState === 'visible') {
+          if (autoIPhoneTimer(state.settings, left)) {
+            setSentIdx(idx)
+            onSave && onSave({ sentIdx: idx })
+          }
+        } else if (already) setSentIdx(idx)
       }
     }
-  }, [idx, done, phases, left, pausedAt, state.settings])
+  }, [idx, done, phases, left, pausedAt, state.settings, saved, onSave])
 
   const togglePause = () => {
     if (pausedAt) {
@@ -144,7 +155,7 @@ export function IntervalTimer({ cfg, title, onClose, onComplete, onNeedSetup }) 
           <button className="btn grow" onClick={onComplete}>Finish early</button>
         </div>
       )}
-      <p className="muted tiny" style={{ textAlign: 'center', marginTop: 10 }}>Phases of 1 minute or more start your iPhone timer automatically, so they ring even when locked.</p>
+      <p className="muted tiny" style={{ textAlign: 'center', marginTop: 10 }}>Each phase starts your iPhone timer automatically, so it rings even when locked. Come back to the app to start the next phase.</p>
     </div>
   )
 }

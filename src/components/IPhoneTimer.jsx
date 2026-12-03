@@ -47,7 +47,7 @@ export function IPhoneTimerSetup() {
         <div className="card tight">
           <div className="small accent" style={{ fontWeight: 650 }}>✓ On — fully automatic</div>
           <div className="muted tiny">
-            Every rest and hold, plus interval phases of 1 minute or more (4×4 rounds, rests between sprint sets, runs), starts your Clock timer by itself. Short 15–45 s intervals stay in the app — keep the screen on for those.
+            Every timer — warm-up items, rests, holds and each interval phase — starts your Clock timer by itself. Timers also keep counting correctly if you leave the app.
           </div>
           <button className="btn ghost sm" style={{ marginTop: 6 }} onClick={() => setSettings({ shortcutReady: false })}>Turn off</button>
         </div>

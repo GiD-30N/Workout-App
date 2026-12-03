@@ -8,9 +8,8 @@ export function isIOS() {
   return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 }
 
-// Phases shorter than this are not handed off automatically:
-// the app switch would eat most of a 15–45 s interval.
-export const AUTO_MIN_INTERVAL_PHASE = 60
+// Every timer phase of at least this many seconds is handed to the iPhone Clock.
+export const AUTO_MIN_INTERVAL_PHASE = 5
 
 // Returns true if the timer was handed to the iPhone
 export function autoIPhoneTimer(settings, seconds) {
