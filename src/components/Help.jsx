@@ -93,7 +93,7 @@ export default function Help({ guideId, setGuideId, onReplay }) {
           <Icon3D name="phone" size={42} />
           <div className="grow">
             <div className="h3">{state.settings?.shortcutReady ? 'Enabled' : 'Set up (1 minute)'}</div>
-            <div className="muted small">Adds an iPhone button to every timer so your Clock app rings even when locked.</div>
+            <div className="muted small">Starts your iPhone Clock timer automatically for rests, so it rings even when locked.</div>
           </div>
           <Icon name="chevron" size={18} />
         </div>

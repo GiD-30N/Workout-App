@@ -5,6 +5,7 @@ import { WARMUP, COOLDOWN } from '../data/sessions'
 import { TEST_POINTS } from '../data/tests'
 import { fmtDuration, fmtTime, fmtRest } from '../lib/date'
 import { unlockAudio } from '../lib/sound'
+import { autoIPhoneTimer } from '../lib/iphone'
 import { Icon, Badge, Sheet, useTick } from './ui'
 import { RestTimer, IntervalTimer } from './Timers'
 import TestForm from './TestForm'
@@ -64,7 +65,10 @@ export default function Workout({ onOpenLib, onExit }) {
     })
 
   const startRest = (ex) => {
-    if (ex.rest > 0) setTimer({ kind: 'rest', endAt: Date.now() + ex.rest * 1000, total: ex.rest, label: `After ${ex.name}` })
+    if (ex.rest > 0) {
+      const sent = autoIPhoneTimer(state.settings, ex.rest)
+      setTimer({ kind: 'rest', endAt: Date.now() + ex.rest * 1000, total: ex.rest, label: `After ${ex.name}`, iphone: sent })
+    }
     else setTimer(null)
   }
 
@@ -74,7 +78,8 @@ export default function Workout({ onOpenLib, onExit }) {
     if (done[key]) return mark(key, false)
     if (ex.interval) return setIntervalCfg({ cfg: ex.interval, title: ex.name, key })
     if (ex.hold > 0) {
-      setTimer({ kind: 'hold', endAt: Date.now() + ex.hold * 1000, total: ex.hold, label: `${ex.name} — set ${si + 1}`, key, ex })
+      const sent = autoIPhoneTimer(state.settings, ex.hold)
+      setTimer({ kind: 'hold', endAt: Date.now() + ex.hold * 1000, total: ex.hold, label: `${ex.name} — set ${si + 1}`, key, ex, iphone: sent })
       return
     }
     mark(key)

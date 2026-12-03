@@ -45,7 +45,17 @@ export function IPhoneTimerSetup({ onReady }) {
         </button>
       </div>
       {ready && (
-        <button className="btn ghost sm" onClick={() => setSettings({ shortcutReady: false })}>Turn off the iPhone button</button>
+        <div className="card tight">
+          <div className="h3">When to use the iPhone timer</div>
+          <div className="seg" style={{ marginTop: 8 }}>
+            <button className={state.settings?.autoIPhone !== false ? 'on' : ''} onClick={() => setSettings({ autoIPhone: true })}>Automatic</button>
+            <button className={state.settings?.autoIPhone === false ? 'on' : ''} onClick={() => setSettings({ autoIPhone: false })}>Button only</button>
+          </div>
+          <div className="muted tiny" style={{ marginTop: 8 }}>
+            Automatic: every rest and hold, plus interval phases of 1 minute or more (4×4 rounds, rests between sprint sets, runs), starts your Clock timer by itself. Short 15–45 s intervals stay in the app — keep the screen on for those.
+          </div>
+          <button className="btn ghost sm" style={{ marginTop: 6 }} onClick={() => setSettings({ shortcutReady: false })}>Turn off the iPhone timer</button>
+        </div>
       )}
     </div>
   )

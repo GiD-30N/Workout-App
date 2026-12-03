@@ -3,6 +3,8 @@ import { beep } from '../lib/sound'
 import { fmtDuration } from '../lib/date'
 import { Icon, useTick } from './ui'
 import { IPhoneButton } from './IPhoneTimer'
+import { useStore } from '../lib/store'
+import { autoIPhoneTimer, AUTO_MIN_INTERVAL_PHASE } from '../lib/iphone'
 
 // Bottom card for rest periods and timed holds.
 // Uses an end timestamp, so it stays correct if the phone locks.
@@ -67,6 +69,7 @@ export function IntervalTimer({ cfg, title, onClose, onComplete, onNeedSetup }) 
   const [pausedMs, setPausedMs] = useState(0)
   const lastIdx = useRef(0)
   const [sentIdx, setSentIdx] = useState(null)
+  const { state } = useStore()
   useTick(250)
 
   const now = pausedAt ?? Date.now()
@@ -85,9 +88,15 @@ export function IntervalTimer({ cfg, title, onClose, onComplete, onNeedSetup }) 
     if (idx !== lastIdx.current) {
       lastIdx.current = idx
       if (done) beep(3, 990)
-      else beep(1, phases[idx].kind === 'work' ? 990 : 660)
+      else {
+        beep(1, phases[idx].kind === 'work' ? 990 : 660)
+        // Hand long phases (4×4 rounds, set rests, runs) to the iPhone Clock automatically
+        if (phases[idx].dur >= AUTO_MIN_INTERVAL_PHASE && !pausedAt && document.visibilityState === 'visible') {
+          if (autoIPhoneTimer(state.settings, left)) setSentIdx(idx)
+        }
+      }
     }
-  }, [idx, done, phases])
+  }, [idx, done, phases, left, pausedAt, state.settings])
 
   const togglePause = () => {
     if (pausedAt) {

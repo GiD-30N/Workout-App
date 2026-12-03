@@ -85,7 +85,7 @@ input, textarea, select { font: inherit; color: var(--text); }
 .chips::-webkit-scrollbar { display: none; }
 
 /* ---------- buttons ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 20px; border-radius: 14px; font-weight: 700; font-size: 16px; background: var(--surface-2); border: 1px solid var(--line); transition: transform 0.1s ease, opacity 0.1s; }
+.btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 20px; border-radius: 14px; font-weight: 700; font-size: 16px; background: var(--surface-2); border: 1px solid var(--line); transition: transform 0.1s ease, opacity 0.1s; }
 .btn:active { transform: scale(0.97); }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .btn.ghost { background: transparent; }
