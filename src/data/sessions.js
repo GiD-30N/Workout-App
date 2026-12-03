@@ -158,18 +158,18 @@ export const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thurs
 
 // Warm-up and cool-down: secs = timed step (Start → rings → next); no secs = tap Done
 export const WARMUP = [
-  { text: 'Jog in place or rope-less skipping', cue: 'Ease up to a light sweat.', secs: 120 },
+  { text: 'Jog in place or rope-less skipping', cue: 'Ease up to a light sweat.', secs: 120, demo: 'zone2' },
   { text: 'Arm circles', cue: '10 forward, then 10 back. Big, controlled circles.', secs: 30 },
-  { text: 'Cat-cow', cue: 'On hands and knees, round then arch your back. 8 slow reps.', secs: 40 },
+  { text: 'Cat-cow', cue: 'On hands and knees, round then arch your back. 8 slow reps.', secs: 40, demo: 'mobility' },
   { text: "World's greatest stretch", cue: 'Lunge, elbow to instep, rotate your arm to the sky. 4 per side.', secs: 60 },
-  { text: 'Leg swings', cue: '10 front-to-back and 10 side-to-side per leg. Hold a wall.', secs: 60 },
-  { text: 'Squats and glute bridges', cue: '10 bodyweight squats, then 10 glute bridges.', secs: 60 },
-  { text: 'Inchworm to push-up', cue: 'Walk hands out, 1 push-up, walk back. 5 reps.', secs: 45 },
+  { text: 'Leg swings', cue: '10 front-to-back and 10 side-to-side per leg. Hold a wall.', secs: 60, demo: 'balance' },
+  { text: 'Squats and glute bridges', cue: '10 bodyweight squats, then 10 glute bridges.', secs: 60, demo: 'squat' },
+  { text: 'Inchworm to push-up', cue: 'Walk hands out, 1 push-up, walk back. 5 reps.', secs: 45, demo: 'pushup' },
   { text: 'One easy set of the first exercise', cue: 'Half effort — just rehearse the movement.' },
 ]
 
 export const COOLDOWN = [
-  { text: 'Walk and breathe', cue: 'In 4 s through the nose, out 6 s. Let your heart rate come down.', secs: 120 },
+  { text: 'Walk and breathe', cue: 'In 4 s through the nose, out 6 s. Let your heart rate come down.', secs: 120, demo: 'pelvicRelax' },
   { text: 'Doorway chest stretch', cue: 'Forearms on a door frame, step through gently.', secs: 40 },
   { text: 'Kneeling hip flexor stretch', cue: '40 s per side — switch at halfway.', secs: 80 },
   { text: 'Lying hamstring stretch', cue: '40 s per side — switch at halfway.', secs: 80 },

@@ -9,11 +9,12 @@ import { Icon, Badge, useTick } from './ui'
 import { IntervalTimer } from './Timers'
 import { IPhoneStatus } from './IPhoneTimer'
 import Icon3D from './Icons3D'
+import ExerciseDemo from './ExerciseDemo'
 
 // ---------- build the ordered list of steps for a session ----------
 function warmSteps(list, section, listKey) {
   return list.map((w, k) => ({
-    kind: w.secs ? 'timed' : 'reps', section, title: w.text, cue: w.cue, secs: w.secs, check: [listKey, k],
+    kind: w.secs ? 'timed' : 'reps', section, title: w.text, cue: w.cue, secs: w.secs, check: [listKey, k], demo: w.demo,
     sub: w.secs ? fmtRest(w.secs) : 'Tap Done when finished',
   }))
 }
@@ -92,7 +93,7 @@ function Countdown({ step, autoStart, onDone, onNeedSetup }) {
 
   return (
     <>
-      <div className="giant" style={{ fontSize: 96, color: endAt ? 'var(--text)' : 'var(--muted)' }}>{fmtDuration(Math.ceil(left))}</div>
+      <div className="giant" style={{ fontSize: 80, color: endAt ? 'var(--text)' : 'var(--muted)' }}>{fmtDuration(Math.ceil(left))}</div>
       <div className="ring" style={{ margin: '14px 0 18px' }}><i style={{ width: `${pct}%`, background: color }} /></div>
       {!endAt ? (
         <button className="btn primary block" style={{ height: 60, fontSize: 18 }} onClick={() => start()}>
@@ -286,6 +287,7 @@ export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish,
           {step.lib && <button className="icon-btn" onClick={() => onOpenLib(step.lib)} aria-label="How to"><Icon name="info" size={20} /></button>}
         </div>
         <div style={{ marginTop: 18 }}>{body}</div>
+        {(step.lib || step.demo) && step.kind !== 'rest' && <ExerciseDemo key={step.lib || step.demo} lib={step.lib || step.demo} name={step.title} />}
       </div>
 
       {step.kind !== 'end' && (
