@@ -48,7 +48,10 @@ src/
     Food.jsx       ← protein & calorie tracker with Nigerian quick-add foods
     Photos.jsx     ← progress photos (IndexedDB, on-device only)
     Achievements.jsx ← test charts, streak card, badge grid
-    ExerciseDemo.jsx ← animated figure demos (keyframes + 2-bone IK)
+    ExerciseDemo.jsx ← renders the animated demos (clay-shaded figure, auto-framed camera)
+  demo/
+    rig.js         ← body model at 188 cm proportions, 2-bone IK with pole vectors, contact helpers
+    anims.js       ← keyframes for ~45 exercise variations + name → animation matching
 api/
   reminders.js     ← serves an .ics calendar file of all sessions (Vercel function)
   sync.js          ← cloud backup in Upstash Redis, keyed by a secret sync code

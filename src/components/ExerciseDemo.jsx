@@ -1,419 +1,263 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { Component, useEffect, useMemo, useRef, useState } from 'react'
+import { compile, poseAt, solveSide, solveFront, R, sub, add, mul, norm, at } from '../demo/rig'
+import { ANIMS, pickAnim } from '../demo/anims'
 
 /*
-  Animated exercise demos.
-  A side-view figure is driven by keyframe poses. Arms and legs are solved with
-  2-bone inverse kinematics (IK), so you only say where hands and feet go and the
-  elbows/knees work themselves out with fixed limb lengths.
-
-  Coordinates: viewBox 0 -12 220 152, ground at y = 126, figure faces right.
-  Angles: 0 = straight down, 90 = right, 180 = up, -90 = left.
+  Animated, anatomically scaled exercise demos.
+  - demo/rig.js: body model (188 cm proportions), IK, contact helpers
+  - demo/anims.js: keyframes per exercise variation + which one to show for an exercise name
 */
 
-const L = { torso: 40, thigh: 27, shin: 27, upper: 21, fore: 19, neck: 13, head: 8 }
-const G = 126
-const dir = (deg) => [Math.sin((deg * Math.PI) / 180), Math.cos((deg * Math.PI) / 180)]
-
-function ik(start, target, a, b, s) {
-  const dx = target[0] - start[0]
-  const dy = target[1] - start[1]
-  const d = Math.hypot(dx, dy) || 0.001
-  const dc = Math.min(Math.max(d, Math.abs(a - b) + 0.01), a + b - 0.01)
-  const ux = dx / d
-  const uy = dy / d
-  const cosA = (a * a + dc * dc - b * b) / (2 * a * dc)
-  const A = Math.acos(Math.max(-1, Math.min(1, cosA))) * s
-  const joint = [start[0] + a * (ux * Math.cos(A) - uy * Math.sin(A)), start[1] + a * (ux * Math.sin(A) + uy * Math.cos(A))]
-  const end = [start[0] + ux * dc, start[1] + uy * dc]
-  return [joint, end]
+const C = {
+  near: '#e9eef4', nearShade: '#9aa6b6', far: '#7f8b9c', farShade: '#56606f',
+  shirt: '#b7f034', shirtShade: '#6e9c0c', shorts: '#2b333f', shoe: '#1b2029', head: '#eef2f7',
+}
+const PROP = {
+  wall: ['#273140', '#334052'], box: ['#2a3442', '#3a4656'], table: ['#3a2f26', '#5a4838'], mat: ['#1d2a22', '#2c4434'], book: ['#5b3b2a', '#7a5038'],
 }
 
-// ---------- shared poses ----------
-const STAND = { hip: [110, 72], t: 180, hn: [113, 112], hf: [107, 112], fn: [113, G], ff: [107, G] }
-const SQUAT_LOW = { hip: [94, 100], t: 148, hn: [148, 66], hf: [144, 68], fn: [113, G], ff: [107, G] }
-
-// Each animation: keys (poses), ms per cycle, props to draw, loop: 'pingpong' | 'cycle'
-const ANIMS = {
-  squat: { ms: 2600, keys: [STAND, SQUAT_LOW] },
-  pushup: {
-    ms: 2400,
-    keys: [
-      { hip: [112, 99], t: 116, hn: [149, G - 2], hf: [145, G - 2], fn: [62, G - 2], ff: [60, G - 2], tn: 160, tf: 160 },
-      { hip: [114, 111], t: 99, hn: [149, G - 2], hf: [145, G - 2], fn: [62, G - 2], ff: [60, G - 2], tn: 160, tf: 160 },
-    ],
-  },
-  pike: {
-    ms: 2600,
-    keys: [
-      { hip: [108, 72], t: 50, hn: [160, G - 2], hf: [156, G - 2], fn: [90, G], ff: [86, G] },
-      { hip: [110, 80], t: 34, hn: [160, G - 2], hf: [156, G - 2], fn: [90, G], ff: [86, G] },
-    ],
-  },
-  dips: {
-    ms: 2400,
-    props: [{ r: [58, 88, 44, 6] }, { r: [62, 94, 6, 32] }, { r: [94, 94, 6, 32] }],
-    keys: [
-      { hip: [104, 88], t: 180, hn: [100, 88], hf: [96, 88], fn: [146, G], ff: [142, G], es: 1 },
-      { hip: [103, 110], t: 176, hn: [100, 88], hf: [96, 88], fn: [146, G], ff: [142, G], es: 1 },
-    ],
-  },
-  row: {
-    ms: 2600,
-    props: [{ r: [118, 54, 90, 7] }, { r: [196, 61, 7, 65] }],
-    keys: [
-      { hip: [112, 112], t: 107, hn: [152, 61], hf: [148, 61], fn: [74, G], ff: [70, G], ks: -1, es: -1 },
-      { hip: [114, 92], t: 114, hn: [152, 61], hf: [148, 61], fn: [74, G], ff: [70, G], ks: -1, es: -1 },
-    ],
-  },
-  prone: {
-    ms: 2600,
-    keys: [
-      { hip: [100, 118], t: 90, hn: [178, 121], hf: [176, 122], fn: [46, 122], ff: [44, 123], tn: 180, tf: 180 },
-      { hip: [100, 118], t: 94, hn: [180, 104], hf: [178, 102], fn: [46, 122], ff: [44, 123], tn: 180, tf: 180 },
-    ],
-  },
-  superman: {
-    ms: 2600,
-    keys: [
-      { hip: [100, 119], t: 90, hn: [178, 121], hf: [176, 122], fn: [46, 122], ff: [44, 123], tn: 180, tf: 180 },
-      { hip: [100, 119], t: 98, c: 3, hn: [180, 102], hf: [178, 100], fn: [48, 108], ff: [46, 106], tn: 180, tf: 180 },
-    ],
-  },
-  curl: {
-    ms: 2400,
-    props: [{ line: [106, 126, 118, 126], w: 3, col: '#ffb547' }],
-    keys: [
-      { ...STAND, hn: [114, 72], hf: [108, 72], es: 1 },
-      { ...STAND, hn: [124, 44], hf: [118, 44], es: 1 },
-    ],
-  },
-  plank: {
-    ms: 3200,
-    keys: [
-      { hip: [112, 107], t: 96, hn: [172, G - 1], hf: [168, G - 1], fn: [62, G - 2], ff: [60, G - 2], tn: 160, tf: 160, es: 1 },
-      { hip: [112, 105], t: 95, hn: [172, G - 1], hf: [168, G - 1], fn: [62, G - 2], ff: [60, G - 2], tn: 160, tf: 160, es: 1 },
-    ],
-  },
-  copenhagen: {
-    ms: 3200,
-    props: [{ r: [34, 92, 44, 6] }, { r: [38, 98, 6, 28] }, { r: [70, 98, 6, 28] }],
-    keys: [
-      { hip: [112, 103], t: 98, hn: [172, G - 1], hf: [168, G - 1], fn: [62, 90], ff: [64, 118], tn: 160, tf: 160, es: 1 },
-      { hip: [112, 99], t: 99, hn: [172, G - 1], hf: [168, G - 1], fn: [62, 90], ff: [64, 104], tn: 160, tf: 160, es: 1 },
-    ],
-  },
-  deadbug: {
-    ms: 3000,
-    keys: [
-      { hip: [104, 118], t: -90, hn: [64, 80], hf: [62, 80], fn: [130, 91], ff: [128, 91], ks: 1, es: 1 },
-      { hip: [104, 118], t: -90, hn: [24, 112], hf: [62, 80], fn: [130, 91], ff: [156, 117], ks: 1, es: 1 },
-    ],
-  },
-  legraise: {
-    ms: 3000,
-    keys: [
-      { hip: [104, 119], t: -90, hn: [92, 123], hf: [90, 123], fn: [160, 121], ff: [158, 121], es: 1, ks: 1, tn: 180, tf: 180 },
-      { hip: [104, 119], t: -90, hn: [92, 123], hf: [90, 123], fn: [108, 66], ff: [106, 66], es: 1, ks: 1, tn: 100, tf: 100 },
-    ],
-  },
-  birddog: {
-    ms: 3000,
-    keys: [
-      { hip: [90, 86], t: 90, hn: [130, G - 1], hf: [126, G - 1], fn: [64, G - 2], ff: [62, G - 2], ks: 1, tn: 180, tf: 180 },
-      { hip: [90, 86], t: 90, hn: [172, 82], hf: [126, G - 1], fn: [64, G - 2], ff: [38, 82], ks: 1, tn: 180, tf: 180 },
-    ],
-  },
-  catcow: {
-    ms: 3600,
-    keys: [
-      { hip: [90, 86], t: 90, c: 9, head: 30, hn: [130, G - 1], hf: [126, G - 1], fn: [64, G - 2], ff: [62, G - 2], ks: 1, tn: 180, tf: 180 },
-      { hip: [90, 88], t: 90, c: -7, head: -25, hn: [130, G - 1], hf: [126, G - 1], fn: [64, G - 2], ff: [62, G - 2], ks: 1, tn: 180, tf: 180 },
-    ],
-  },
-  split: {
-    ms: 2800,
-    props: [{ r: [44, 92, 40, 6] }, { r: [48, 98, 6, 28] }, { r: [78, 98, 6, 28] }],
-    keys: [
-      { hip: [104, 76], t: 182, hn: [104, 112], hf: [100, 112], fn: [132, G], ff: [70, 90], tf: 200 },
-      { hip: [100, 100], t: 168, hn: [104, 136], hf: [100, 136], fn: [132, G], ff: [70, 90], tf: 200 },
-    ],
-  },
-  wallsit: {
-    ms: 3400,
-    props: [{ r: [70, -12, 12, 138] }],
-    keys: [
-      { hip: [90, 98], t: 180, hn: [92, 98], hf: [90, 98], fn: [118, G], ff: [114, G] },
-      { hip: [90, 97], t: 180, hn: [92, 97], hf: [90, 97], fn: [118, G], ff: [114, G] },
-    ],
-  },
-  calf: {
-    ms: 2000,
-    props: [{ r: [96, 116, 50, 10] }],
-    keys: [
-      { hip: [110, 62], t: 180, hn: [113, 102], hf: [107, 102], fn: [107, 117], ff: [104, 117], tn: 110, tf: 110 },
-      { hip: [110, 52], t: 180, hn: [113, 92], hf: [107, 92], fn: [110, 107], ff: [107, 107], tn: 40, tf: 40 },
-    ],
-  },
-  bridge: {
-    ms: 2600,
-    keys: [
-      { hip: [100, 119], t: -90, hn: [88, 124], hf: [86, 124], fn: [128, G], ff: [126, G], ks: -1, es: 1 },
-      { hip: [100, 97], t: -62, hn: [88, 124], hf: [86, 124], fn: [128, G], ff: [126, G], ks: -1, es: 1 },
-    ],
-  },
-  nordic: {
-    ms: 3600,
-    keys: [
-      { hip: [100, 95], t: 180, hn: [104, 132], hf: [100, 132], fn: [72, 123], ff: [70, 123], ks: -1, tn: 180, tf: 180 },
-      { hip: [119, 103], t: 128, hn: [172, 114], hf: [168, 114], fn: [72, 123], ff: [70, 123], ks: -1, tn: 180, tf: 180 },
-    ],
-  },
-  rdl: {
-    ms: 3000,
-    keys: [
-      { hip: [108, 72], t: 180, hn: [112, 112], hf: [106, 112], fn: [110, G], ff: [102, 120] },
-      { hip: [104, 76], t: 98, hn: [146, 112], hf: [142, 112], fn: [110, G], ff: [52, 74], tf: 180 },
-    ],
-  },
-  stepup: {
-    ms: 2800,
-    props: [{ r: [112, 96, 46, 30] }],
-    keys: [
-      { hip: [102, 80], t: 172, hn: [108, 118], hf: [102, 118], fn: [128, 96], ff: [92, G] },
-      { hip: [126, 52], t: 180, hn: [130, 92], hf: [124, 92], fn: [128, 96], ff: [140, 72] },
-    ],
-  },
-  balance: {
-    ms: 3000,
-    keys: [
-      { hip: [108, 72], t: 177, hn: [80, 70], hf: [138, 70], fn: [110, G], ff: [98, 100] },
-      { hip: [112, 72], t: 183, hn: [84, 68], hf: [142, 68], fn: [110, G], ff: [102, 100] },
-    ],
-  },
-  pogo: {
-    ms: 700,
-    keys: [
-      { ...STAND, hip: [110, 74] },
-      { ...STAND, hip: [110, 60], fn: [113, 114], ff: [107, 114], tn: 60, tf: 60 },
-    ],
-  },
-  jump: {
-    ms: 1700,
-    keys: [
-      SQUAT_LOW,
-      { hip: [114, 58], t: 176, hn: [136, -8], hf: [132, -6], fn: [116, 110], ff: [110, 110], tn: 50, tf: 50 },
-    ],
-  },
-  run: {
-    ms: 900,
-    loop: 'cycle',
-    keys: [
-      { hip: [110, 70], t: 166, hn: [90, 66], hf: [130, 50], fn: [130, 104], ff: [82, 120], es: 1 },
-      { hip: [110, 66], t: 166, hn: [108, 78], hf: [116, 76], fn: [114, G - 4], ff: [100, 104], es: 1 },
-      { hip: [110, 70], t: 166, hn: [130, 50], hf: [90, 66], fn: [82, 120], ff: [130, 104], es: 1 },
-      { hip: [110, 66], t: 166, hn: [116, 76], hf: [108, 78], fn: [100, 104], ff: [114, G - 4], es: 1 },
-    ],
-  },
-  askip: {
-    ms: 1100,
-    loop: 'cycle',
-    keys: [
-      { hip: [110, 68], t: 178, hn: [94, 64], hf: [128, 46], fn: [128, 92], ff: [110, G], es: 1 },
-      { hip: [110, 72], t: 178, hn: [110, 80], hf: [112, 80], fn: [112, G], ff: [108, G], es: 1 },
-      { hip: [110, 68], t: 178, hn: [128, 46], hf: [94, 64], fn: [110, G], ff: [128, 92], es: 1 },
-      { hip: [110, 72], t: 178, hn: [112, 80], hf: [110, 80], fn: [108, G], ff: [112, G], es: 1 },
-    ],
-  },
-  breathe: {
-    ms: 4000,
-    keys: [
-      { hip: [100, 119], t: -90, hn: [88, 124], hf: [86, 124], fn: [128, G], ff: [126, G], ks: -1, es: 1, pulse: 0 },
-      { hip: [100, 119], t: -90, hn: [88, 124], hf: [86, 124], fn: [128, G], ff: [126, G], ks: -1, es: 1, pulse: 1 },
-    ],
-  },
-}
-
-// Library id → animation + a short cue shown under the figure
-export const DEMO_FOR = {
-  pushup: ['pushup', 'Body in one line, chest to a fist from the floor'],
-  pike: ['pike', 'Hips high, lower the top of your head'],
-  dips: ['dips', 'Lower to 90° at the elbow, back close to the chair'],
-  tableRow: ['row', 'Body straight, pull chest to the table edge'],
-  towelRow: ['row', 'Lean back, row your chest toward your hands'],
-  ytw: ['prone', 'Lift straight arms, thumbs up, squeeze shoulder blades'],
-  snowAngel: ['prone', 'Hover the arms and sweep wide'],
-  towelCurl: ['curl', 'Elbows by your sides, curl hard against the towel'],
-  superman: ['superman', 'Lift chest, arms and legs a few cm, glutes tight'],
-  plank: ['plank', 'Elbows under shoulders, glutes and abs braced'],
-  hollow: ['deadbug', 'Lower back glued down, opposite arm and leg reach'],
-  legRaise: ['legraise', 'Lower slowly, keep your back flat'],
-  birdDog: ['birddog', 'Reach opposite arm and leg, hips level'],
-  squat: ['squat', 'Hips back and down, heels down, chest up'],
-  splitSquat: ['split', 'Drop the back knee straight down, drive through the front heel'],
-  cossack: ['squat', 'Sit deep into one hip, other leg straight'],
-  wallSit: ['wallsit', 'Thighs parallel, back flat on the wall'],
-  calf: ['calf', 'Full stretch at the bottom, squeeze high at the top'],
-  bridge: ['bridge', 'Drive through heels, squeeze glutes at the top'],
-  nordic: ['nordic', 'Straight line knees to head, lower as slowly as you can'],
-  sldl: ['rdl', 'Hinge at the hip, back leg rises, back flat'],
-  stepUp: ['stepup', 'Drive through the top heel, don’t push off the floor'],
-  copenhagen: ['copenhagen', 'Top leg on the chair, lift hips into a line'],
-  balance: ['balance', 'Soft knee, hips level, stay tall'],
-  pogo: ['pogo', 'Quick, springy hops off the balls of the feet'],
-  jumps: ['jump', 'Load the hips, explode, land soft and quiet'],
-  lateralBound: ['jump', 'Push off one leg, stick the landing'],
-  drills: ['askip', 'Knee to hip height, toes up, punchy contacts'],
-  sprint: ['run', 'Lean forward, push the ground back, drive the arms'],
-  shuttle: ['run', 'Stay low on the turn, plant the outside foot'],
-  intervals: ['run', 'Hard on work, easy on rest'],
-  zone2: ['run', 'Easy pace — you can still talk'],
-  mobility: ['catcow', 'Slow, controlled ranges'],
-  pelvic: ['breathe', 'Lift and squeeze, then fully relax'],
-  pelvicRelax: ['breathe', 'Breathe in and let the pelvic floor soften'],
-}
-
-// ---------- interpolation ----------
-function lerp(a, b, t) {
-  if (Array.isArray(a)) return a.map((v, i) => lerp(v, b[i], t))
-  if (typeof a === 'number') return a + (b - a) * t
-  return a
-}
-function blend(p, q, t) {
-  const out = {}
-  for (const k of new Set([...Object.keys(p), ...Object.keys(q)])) {
-    const a = p[k] ?? q[k]
-    const b = q[k] ?? p[k]
-    out[k] = lerp(a, b, t)
+// Capsule = quad + two circles (robust in every direction), with clay shading
+function Cap({ a, b, ra, rb, fill, shade, light = true }) {
+  const d = norm(sub(b, a))
+  const p = [-d[1], d[0]]
+  const shape = (dx, dy, f, op = 1, k = 1) => {
+    const pts = [add(a, mul(p, ra * k)), add(b, mul(p, rb * k)), sub(b, mul(p, rb * k)), sub(a, mul(p, ra * k))]
+    return (
+      <g transform={`translate(${dx} ${dy})`} opacity={op}>
+        <polygon points={pts.map((q) => q.join(',')).join(' ')} fill={f} />
+        <circle cx={a[0]} cy={a[1]} r={ra * k} fill={f} />
+        <circle cx={b[0]} cy={b[1]} r={rb * k} fill={f} />
+      </g>
+    )
   }
-  return out
-}
-const ease = (t) => 0.5 - Math.cos(Math.PI * t) / 2
-
-function poseAt(anim, ms) {
-  const { keys } = anim
-  if (anim.loop === 'cycle') {
-    const f = ((ms % anim.ms) / anim.ms) * keys.length
-    const i = Math.floor(f)
-    return blend(keys[i], keys[(i + 1) % keys.length], ease(f - i))
-  }
-  const ph = (ms % anim.ms) / anim.ms
-  const t = ph < 0.5 ? ph * 2 : 2 - ph * 2
-  return blend(keys[0], keys[1], ease(t))
-}
-
-// ---------- drawing ----------
-function solve(p) {
-  const hip = p.hip
-  const [dx, dy] = dir(p.t)
-  const sh = [hip[0] + dx * L.torso, hip[1] + dy * L.torso]
-  const mid = [(hip[0] + sh[0]) / 2, (hip[1] + sh[1]) / 2]
-  const c = p.c || 0
-  const ctrl = [mid[0] + dy * c, mid[1] - dx * c]
-  const [hx, hy] = dir(p.t + (p.head || 0))
-  const head = [sh[0] + hx * L.neck, sh[1] + hy * L.neck]
-  const es = p.es ?? 1
-  const ks = p.ks ?? -1
-  const armN = ik(sh, p.hn, L.upper, L.fore, es)
-  const armF = ik(sh, p.hf, L.upper, L.fore, es)
-  const legN = ik(hip, p.fn, L.thigh, L.shin, ks)
-  const legF = ik(hip, p.ff, L.thigh, L.shin, ks)
-  const toe = (ank, a) => { const [x, y] = dir(a ?? 90); return [ank[0] + x * 10, ank[1] + y * 10] }
-  return { hip, sh, ctrl, head, armN, armF, legN, legF, toeN: toe(legN[1], p.tn), toeF: toe(legF[1], p.tf), pulse: p.pulse }
-}
-
-const seg = (a, b, w, col, extra = {}) => (
-  <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={col} strokeWidth={w} strokeLinecap="round" {...extra} />
-)
-
-function Figure({ s, u }) {
-  const near = '#d9e1ea'
-  const far = '#6f7c8e'
-  const limb = (from, joint, end, w1, w2, col, hl) => (
+  const m = Math.min(ra, rb)
+  return (
     <g>
-      {seg(from, joint, w1, col)}
-      {seg(joint, end, w2, col)}
-      {hl && seg([from[0] + 1.2, from[1] + 1.6], [joint[0] + 1.2, joint[1] + 1.6], 3, '#7d8a9b', { opacity: 0.6 })}
-      {hl && seg([joint[0] + 1, joint[1] + 1.4], [end[0] + 1, end[1] + 1.4], 2.6, '#7d8a9b', { opacity: 0.6 })}
-      {hl && seg([from[0] - 1, from[1] - 1.5], [joint[0] - 1, joint[1] - 1.5], 2.2, '#fff', { opacity: 0.7 })}
+      {shade && shape(1.1, 1.5, shade, 0.9)}
+      {shape(0, 0, fill)}
+      {light && shape(-m * 0.32, -m * 0.42, '#ffffff', 0.32, 0.42)}
+    </g>
+  )
+}
+
+function Foot({ heel, toe, u, n, a, fill }) {
+  const pts = [sub(a, mul(u, 3)), heel, toe, add(toe, mul(n, 4)), add(a, mul(u, 3))].map((q) => q.join(',')).join(' ')
+  return <polygon points={pts} fill={fill} stroke={fill} strokeWidth="2.2" strokeLinejoin="round" />
+}
+
+function SideFigure({ j }) {
+  const limbArm = (arm, near) => (
+    <g>
+      <Cap a={j.S} b={arm.el} ra={5.2} rb={4.2} fill={near ? C.near : C.far} shade={near ? C.nearShade : C.farShade} light={near} />
+      <Cap a={arm.el} b={arm.w} ra={4.2} rb={3.2} fill={near ? C.near : C.far} shade={near ? C.nearShade : C.farShade} light={near} />
+      <Cap a={arm.w} b={arm.tip} ra={3.4} rb={2.6} fill={near ? C.near : C.far} />
+    </g>
+  )
+  const limbLeg = (leg, near) => (
+    <g>
+      <Cap a={j.P} b={leg.kn} ra={8.5} rb={6.3} fill={near ? C.near : C.far} shade={near ? C.nearShade : C.farShade} light={near} />
+      <Cap a={j.P} b={add(j.P, mul(sub(leg.kn, j.P), 0.4))} ra={8.9} rb={7.6} fill={C.shorts} light={false} />
+      <Cap a={leg.kn} b={leg.a} ra={6} rb={4.2} fill={near ? C.near : C.far} shade={near ? C.nearShade : C.farShade} light={near} />
+      <Foot {...leg} fill={near ? C.shoe : '#12161d'} />
+    </g>
+  )
+  const chest = add(j.mid, mul(sub(j.S, j.mid), 0.55))
+  const headBase = add(j.S, mul(sub(j.head, j.S), 0.45))
+  return (
+    <g>
+      {limbArm(j.af, false)}
+      {limbLeg(j.lf, false)}
+      <Cap a={j.P} b={j.mid} ra={12.5} rb={11} fill={C.shirt} shade={C.shirtShade} />
+      <Cap a={j.mid} b={chest} ra={11} rb={13.5} fill={C.shirt} shade={C.shirtShade} />
+      <Cap a={chest} b={j.S} ra={13.5} rb={10} fill={C.shirt} shade={C.shirtShade} />
+      <Cap a={j.P} b={add(j.P, mul(sub(j.mid, j.P), 0.3))} ra={12.6} rb={12} fill={C.shorts} light={false} />
+      {j.pulse != null && <circle cx={j.P[0]} cy={j.P[1]} r={9 + j.pulse * 14} fill="none" stroke="#ff7aa8" strokeWidth="2.5" opacity={1 - j.pulse * 0.65} />}
+      {limbLeg(j.ln, true)}
+      <Cap a={j.S} b={headBase} ra={5.2} rb={5} fill={C.near} shade={C.nearShade} />
+      <circle cx={j.head[0] + 1.2} cy={j.head[1] + 1.6} r={R.headR} fill={C.nearShade} />
+      <circle cx={j.head[0]} cy={j.head[1]} r={R.headR} fill={C.head} />
+      <ellipse cx={j.head[0] - 3.5} cy={j.head[1] - 4.5} rx={4} ry={2.6} fill="#fff" opacity="0.6" />
+      <circle cx={j.head[0] + j.face[0] * 9} cy={j.head[1] + j.face[1] * 9} r={3.2} fill={C.nearShade} opacity="0.9" />
+      {limbArm(j.an, true)}
+    </g>
+  )
+}
+
+function FrontFigure({ j }) {
+  const sd = norm(sub(j.shR, j.shL))
+  const pd = norm(sub(j.hpR, j.hpL))
+  const up = mul(sub(j.mid, j.P), 0.3)
+  const torso = [sub(j.shL, mul(sd, 5)), add(j.shR, mul(sd, 5)), add(j.hpR, mul(pd, 6)), sub(j.hpL, mul(pd, 6))]
+  const shorts = [sub(j.hpL, mul(pd, 8)), add(j.hpR, mul(pd, 8)), add(add(j.hpR, mul(pd, 6)), up), add(sub(j.hpL, mul(pd, 6)), up)]
+  const poly = (pts) => pts.map((q) => q.join(',')).join(' ')
+  const arm = (a, k) => (
+    <g key={k}>
+      <Cap a={a.sh} b={a.el} ra={5.2} rb={4.2} fill={C.near} shade={C.nearShade} />
+      <Cap a={a.el} b={a.w} ra={4.2} rb={3.2} fill={C.near} shade={C.nearShade} />
+      <circle cx={a.w[0]} cy={a.w[1]} r={4.2} fill={C.near} />
+    </g>
+  )
+  const leg = (l, k) => l && (
+    <g key={k}>
+      <Cap a={l.hp} b={l.kn} ra={8.5} rb={6.3} fill={C.near} shade={C.nearShade} />
+      <Cap a={l.hp} b={add(l.hp, mul(sub(l.kn, l.hp), 0.4))} ra={9.5} rb={8} fill={C.shorts} light={false} />
+      <Cap a={l.kn} b={l.a} ra={6} rb={4.2} fill={C.near} shade={C.nearShade} />
+      <Cap a={l.a} b={at(l.a, l.fa ?? 0, 7)} ra={5} rb={4.5} fill={C.shoe} light={false} />
     </g>
   )
   return (
     <g>
-      {/* far side (darker = further away) */}
-      {limb(s.sh, s.armF[0], s.armF[1], 7, 6, far)}
-      {limb(s.hip, s.legF[0], s.legF[1], 10, 8.5, far)}
-      {seg(s.legF[1], s.toeF, 6, '#4b5563')}
-      {/* torso */}
-      <path d={`M${s.hip[0]} ${s.hip[1]} Q${s.ctrl[0]} ${s.ctrl[1]} ${s.sh[0]} ${s.sh[1]}`} stroke="#a8e61c" strokeWidth="17" strokeLinecap="round" fill="none" />
-      <path d={`M${s.hip[0]} ${s.hip[1]} Q${s.ctrl[0]} ${s.ctrl[1]} ${s.sh[0]} ${s.sh[1]}`} stroke="#5e8f00" strokeWidth="5" strokeLinecap="round" fill="none" opacity="0.55" transform="translate(2.5 3)" />
-      <path d={`M${s.hip[0]} ${s.hip[1]} Q${s.ctrl[0]} ${s.ctrl[1]} ${s.sh[0]} ${s.sh[1]}`} stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none" opacity="0.28" transform="translate(-2 -3)" />
-      <circle cx={s.hip[0]} cy={s.hip[1]} r="9.5" fill={`url(#${u}s)`} />
-      {s.pulse != null && <circle cx={s.hip[0] + 6} cy={s.hip[1] - 2} r={5 + s.pulse * 9} fill="none" stroke="#ff7aa8" strokeWidth="2" opacity={1 - s.pulse * 0.7} />}
-      {/* near side */}
-      {limb(s.hip, s.legN[0], s.legN[1], 11, 9, near, true)}
-      {seg(s.legN[1], s.toeN, 6.5, '#374151')}
-      <circle cx={s.head[0]} cy={s.head[1]} r={L.head} fill={`url(#${u}h)`} />
-      <ellipse cx={s.head[0] - 2.5} cy={s.head[1] - 3} rx="3" ry="1.8" fill="#fff" opacity="0.55" />
-      {limb(s.sh, s.armN[0], s.armN[1], 8, 7, near, true)}
+      {j.back && <ellipse cx={(j.shL[0] + j.shR[0]) / 2} cy={j.S[1] - 6} rx={30} ry={15} fill={C.shirt} stroke={C.shirtShade} strokeWidth="2" />}
+      {!j.noLegs && leg(j.ll, 'l')}
+      {!j.noLegs && leg(j.lr, 'r')}
+      {!j.back && (
+        <>
+          <polygon points={poly(torso)} fill={C.shirt} stroke={C.shirt} strokeWidth="8" strokeLinejoin="round" />
+          <polygon points={poly(shorts)} fill={C.shorts} stroke={C.shorts} strokeWidth="6" strokeLinejoin="round" />
+        </>
+      )}
+      <Cap a={j.S} b={add(j.S, mul(sub(j.head, j.S), 0.5))} ra={5.5} rb={5.2} fill={C.near} shade={C.nearShade} />
+      {arm(j.al, 'al')}
+      {arm(j.ar, 'ar')}
+      <circle cx={j.head[0]} cy={j.head[1]} r={R.headR} fill={j.view === 'top' ? '#2b2f36' : C.head} />
+      {j.view !== 'top' && <ellipse cx={j.head[0] - 3.5} cy={j.head[1] - 4.5} rx={4} ry={2.6} fill="#fff" opacity="0.6" />}
     </g>
   )
 }
 
-function Props({ props = [] }) {
-  return props.map((p, i) =>
-    p.r ? (
-      <rect key={i} x={p.r[0]} y={p.r[1]} width={p.r[2]} height={p.r[3]} rx="2.5" fill="#2a3442" stroke="#3a4656" />
-    ) : (
-      <line key={i} x1={p.line[0]} y1={p.line[1]} x2={p.line[2]} y2={p.line[3]} stroke={p.col} strokeWidth={p.w} strokeLinecap="round" />
-    ),
+const solve = (anim, p) => (anim.view === 'front' || anim.view === 'top' ? solveFront(p) : solveSide(p))
+
+function pointsOf(j) {
+  const pts = [j.P, j.S, [j.head[0] - 13, j.head[1] - 13], [j.head[0] + 13, j.head[1] + 13]]
+  if (j.view === 'side') {
+    for (const a of [j.an, j.af]) pts.push(a.el, a.w, a.tip)
+    for (const l of [j.ln, j.lf]) pts.push(l.kn, l.a, l.toe, l.heel)
+  } else {
+    for (const a of [j.ar, j.al]) pts.push(a.el, a.w)
+    if (!j.noLegs) for (const l of [j.lr, j.ll]) if (l) pts.push(l.kn, l.a)
+  }
+  return pts
+}
+
+// Fit the camera to the whole movement (all frames + props), 16:10
+function frame(anim) {
+  if (anim._box) return anim._box
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+  const take = ([x, y], dx = 0) => { x0 = Math.min(x0, x + dx); x1 = Math.max(x1, x + dx); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
+  for (let i = 0; i < 60; i++) {
+    const p = poseAt(anim, (anim._total * i) / 60)
+    pointsOf(solve(anim, p)).forEach((q) => take(q, p.dx || 0))
+  }
+  for (const pr of anim.props || []) { take([pr.r[0], pr.r[1]]); take([pr.r[0] + pr.r[2], pr.r[1] + pr.r[3]]) }
+  if (anim.view !== 'top') y1 = Math.max(y1, 4)
+  const pad = 14
+  x0 -= pad; x1 += pad; y0 -= pad; y1 += anim.view === 'top' ? pad : 6
+  let w = x1 - x0
+  let h = y1 - y0
+  const AR = 16 / 10
+  if (w / h < AR) { const nw = h * AR; x0 -= (nw - w) / 2; w = nw } else { const nh = w / AR; y0 -= nh - h; h = nh }
+  anim._box = [x0, y0, w, h]
+  return anim._box
+}
+
+function Shuttle({ ms }) {
+  // 5-10-5 seen from above: cones at -5 m, 0, +5 m
+  const T = 4200
+  const t = (ms % T) / T
+  const path = [[0, 0], [50, 0.24], [-50, 0.7], [0, 1]]
+  let x = 0
+  for (let i = 1; i < path.length; i++) {
+    if (t <= path[i][1]) { const [xa, ta] = path[i - 1]; const [xb, tb] = path[i]; const k = (t - ta) / (tb - ta); x = xa + (xb - xa) * (0.5 - Math.cos(Math.PI * k) / 2); break }
+  }
+  return (
+    <svg viewBox="-80 -40 160 100" className="demo-svg">
+      <text x="0" y="-30" fontSize="7" fill="#8d99a8" textAnchor="middle">Top view</text>
+      <text x="0" y="-21" fontSize="7" fill="#8d99a8" textAnchor="middle">middle → right → far left → back through the middle</text>
+      <line x1="-62" y1="10" x2="62" y2="10" stroke="#2b3542" strokeWidth="1.5" strokeDasharray="3 3" />
+      {[-50, 0, 50].map((cx) => <path key={cx} d={`M${cx - 5} 16 L${cx} 4 L${cx + 5} 16 Z`} fill="#ffb547" />)}
+      <text x="25" y="30" fontSize="8" fill="#8d99a8" textAnchor="middle">5 m</text>
+      <text x="-25" y="30" fontSize="8" fill="#8d99a8" textAnchor="middle">5 m</text>
+      <circle cx={x} cy={-4} r="7" fill="#c6ff3d" />
+      <circle cx={x - 2} cy={-6} r="2.4" fill="#fff" opacity="0.7" />
+    </svg>
   )
 }
 
-export default function ExerciseDemo({ lib, name, at }) {
-  const entry = DEMO_FOR[lib]
-  const anim = entry ? ANIMS[entry[0]] : null
-  const u = 'd' + useId().replace(/[^a-zA-Z0-9]/g, '')
+function ExerciseDemoInner({ lib, name, at: fixedAt, anim: forceId }) {
+  const id = forceId || pickAnim(lib, name)
+  const anim = useMemo(() => (id && ANIMS[id] ? compile(ANIMS[id]) : null), [id])
   const [ms, setMs] = useState(0)
   const raf = useRef(0)
 
   useEffect(() => {
-    if (!anim || at != null) return
+    if (!anim || fixedAt != null) return
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const t0 = performance.now()
     const loop = (now) => {
-      setMs(reduce ? anim.ms * 0.25 : now - t0)
+      setMs(reduce ? 0 : now - t0)
       if (!reduce) raf.current = requestAnimationFrame(loop)
     }
     raf.current = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf.current)
-  }, [anim, at])
+  }, [anim, fixedAt])
 
   if (!anim) return null
-  const s = solve(poseAt(anim, at != null ? at * anim.ms : ms))
+  const t = fixedAt != null ? fixedAt * anim._total : ms
   const q = encodeURIComponent(`how to do ${name || lib} proper form`)
+
+  let svg
+  if (anim.view === 'diagram') svg = <Shuttle ms={t} />
+  else {
+    const p = poseAt(anim, t)
+    const j = solve(anim, p)
+    const [x0, y0, w, h] = frame(anim)
+    const rot = p.rot ? `rotate(${p.rot} ${j.P[0]} 0)` : ''
+    svg = (
+      <svg viewBox={`${x0} ${y0} ${w} ${h}`} className="demo-svg" aria-label={`Animated demo: ${name}`}>
+        {anim.view !== 'top' && <line x1={x0} y1={0.8} x2={x0 + w} y2={0.8} stroke="#2e3947" strokeWidth="1.6" />}
+        {(anim.props || []).map((pr, i) => (
+          <rect key={i} x={pr.r[0]} y={pr.r[1]} width={pr.r[2]} height={pr.r[3]} rx="2" fill={PROP[pr.c][0]} stroke={PROP[pr.c][1]} strokeWidth="1.5" />
+        ))}
+        {anim.view !== 'top' && <ellipse cx={j.P[0] + (p.dx || 0)} cy={2} rx={46} ry={4} fill="#000" opacity="0.35" />}
+        <g transform={`translate(${p.dx || 0} 0) ${rot}`} opacity={p.op ?? 1}>
+          {anim.rope && j.an && (
+            <g stroke="#d8c7a0" strokeWidth="2.6" strokeLinecap="round">
+              <line x1={anim.rope.from[0]} y1={anim.rope.from[1]} x2={j.af.w[0]} y2={j.af.w[1]} opacity="0.7" />
+              <line x1={anim.rope.from[0]} y1={anim.rope.from[1]} x2={j.an.w[0]} y2={j.an.w[1]} />
+            </g>
+          )}
+          {anim.view === 'front' || anim.view === 'top' ? <FrontFigure j={j} /> : <SideFigure j={j} />}
+        </g>
+        {(anim.view === 'top' || anim.view === 'front') && (
+          <text x={x0 + w * 0.03} y={y0 + h * 0.08} fontSize={w * 0.035} fill="#8d99a8">{anim.view === 'top' ? 'Top view' : 'Front view'}</text>
+        )}
+      </svg>
+    )
+  }
 
   return (
     <div className="demo">
-      <svg viewBox="0 -12 220 152" className="demo-svg" aria-label={`Animated demo: ${name}`}>
-        <defs>
-          <linearGradient id={`${u}n`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f1f5f9" /><stop offset="1" stopColor="#a9b6c6" /></linearGradient>
-          <linearGradient id={`${u}f`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7c8899" /><stop offset="1" stopColor="#4b5563" /></linearGradient>
-          <linearGradient id={`${u}t`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e9ff9e" /><stop offset="0.5" stopColor="#b5ef22" /><stop offset="1" stopColor="#5e8f00" /></linearGradient>
-          <radialGradient id={`${u}s`} cx="35%" cy="30%" r="80%"><stop offset="0" stopColor="#4b5563" /><stop offset="1" stopColor="#111827" /></radialGradient>
-          <radialGradient id={`${u}h`} cx="35%" cy="30%" r="80%"><stop offset="0" stopColor="#ffffff" /><stop offset="0.6" stopColor="#c9d3df" /><stop offset="1" stopColor="#7d8a9b" /></radialGradient>
-          <radialGradient id={`${u}g`} cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#000" stopOpacity="0.45" /><stop offset="1" stopColor="#000" stopOpacity="0" /></radialGradient>
-        </defs>
-        <line x1="6" y1={G + 1} x2="214" y2={G + 1} stroke="#2b3542" strokeWidth="2" />
-        <ellipse cx={s.hip[0]} cy={G + 2} rx="34" ry="4" fill={`url(#${u}g)`} />
-        <Props props={anim.props} />
-        <Figure s={s} u={u} />
-      </svg>
+      {svg}
       <div className="row between" style={{ marginTop: 6, gap: 8 }}>
-        <span className="tiny muted grow">{entry[1]}</span>
+        <span className="tiny muted grow">{anim.cue}</span>
         <a className="btn sm" href={`https://www.youtube.com/results?search_query=${q}`} target="_blank" rel="noreferrer">▶ Watch video</a>
       </div>
     </div>
   )
 }
 
-export { ANIMS }
+// A demo must never break the workout screen: if one fails, hide it quietly.
+class DemoBoundary extends Component {
+  constructor(props) { super(props); this.state = { failed: false } }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidUpdate(prev) { if (prev.id !== this.props.id && this.state.failed) this.setState({ failed: false }) }
+  render() { return this.state.failed ? null : this.props.children }
+}
+
+export default function ExerciseDemo(props) {
+  return (
+    <DemoBoundary id={props.anim || `${props.lib}|${props.name}`}>
+      <ExerciseDemoInner {...props} />
+    </DemoBoundary>
+  )
+}
