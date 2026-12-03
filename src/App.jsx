@@ -9,10 +9,15 @@ import Library, { ExerciseSheet } from './components/Library'
 import Progress from './components/Progress'
 import Help from './components/Help'
 import Food from './components/Food'
+import Landing from './components/Landing'
+import { LoginForm } from './components/Account'
+import { Sheet } from './components/ui'
 import { computeStats, unlockedBadges } from './lib/achievements'
 import { targets } from './lib/nutrition'
 import { syncLevels } from './lib/levels'
 import { dayPlan } from './lib/programme'
+import { markDoneToday } from './lib/push'
+import { ymd } from './lib/date'
 
 const TABS = [
   ['today', 'Today', 'sun'],
@@ -53,8 +58,32 @@ export default function App() {
   const [replay, setReplay] = useState(false)
   const [libId, setLibId] = useState(null)
   const [guideId, setGuideId] = useState(null)
+  const [landing, setLanding] = useState(true)
+  const [login, setLogin] = useState(false)
 
   useEffect(() => { window.scrollTo(0, 0) }, [tab, inWorkout, guideId])
+
+  // finished a workout today → skip today's reminder notification
+  const lastWorkout = state.workouts[state.workouts.length - 1]
+  useEffect(() => {
+    if (!state.settings?.push?.on || !lastWorkout?.endedAt) return
+    if (ymd(new Date(lastWorkout.endedAt)) === ymd(new Date())) markDoneToday(ymd(new Date()))
+  }, [lastWorkout?.endedAt, state.settings?.push?.on])
+
+  if (!state.onboardedAt && landing && !replay) {
+    return (
+      <>
+        <Landing onStart={() => setLanding(false)} onLogin={() => setLogin(true)} />
+        {login && (
+          <Sheet onClose={() => setLogin(false)}>
+            <div className="h2" style={{ marginBottom: 6 }}>Log in</div>
+            <p className="muted small">Enter your email and we’ll send you a 6-digit code.</p>
+            <LoginForm onDone={() => { setLogin(false); setLanding(false) }} />
+          </Sheet>
+        )}
+      </>
+    )
+  }
 
   if (!state.onboardedAt || replay) {
     return <Onboarding replay={replay} onDone={() => setReplay(false)} />

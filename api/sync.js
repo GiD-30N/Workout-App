@@ -1,39 +1,36 @@
-// Cloud backup for Athlete 12, stored in Upstash Redis (free tier).
-// Connect it in Vercel → Storage → Upstash for Redis; the env vars are added for you.
-//   GET  /api/sync?code=XXXX      → { data, updatedAt }
-//   POST /api/sync  { code, data } → { ok, updatedAt }
-// The sync code is a long random secret — anyone with it can read that backup.
+// Cloud backup for Athlete 12, stored in Upstash Redis.
+//   With a login token (Authorization: Bearer …): your account's backup
+//   With ?code= / { code } (older passphrase backups): that backup
+//   GET  → { data, updatedAt }     POST { data } → { ok, updatedAt }
+import { redis, hasRedis, body, userFromReq } from './_lib.js'
 
-const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN
 const MAX = 900_000
-
-async function redis(cmd) {
-  const r = await fetch(URL_, { method: 'POST', headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) })
-  if (!r.ok) throw new Error(`redis ${r.status}`)
-  return (await r.json()).result
-}
-
 const validCode = (c) => typeof c === 'string' && /^[A-Za-z0-9-]{16,64}$/.test(c)
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
-  if (!URL_ || !TOKEN) return res.status(503).json({ error: 'not_configured' })
+  if (!hasRedis()) return res.status(503).json({ error: 'not_configured' })
   try {
+    const user = userFromReq(req)
+    const b = req.method === 'POST' ? body(req) : {}
+    const code = req.method === 'GET' ? req.query?.code : b.code
+    if (String(req.headers.authorization || '').length > 10 && !user) return res.status(401).json({ error: 'signed_out' })
+    let key
+    if (user) key = `athlete12:user:${user.sub}`
+    else if (validCode(code)) key = `athlete12:${code}`
+    else return res.status(400).json({ error: 'bad_code' })
+
     if (req.method === 'GET') {
-      const code = req.query?.code
-      if (!validCode(code)) return res.status(400).json({ error: 'bad_code' })
-      const raw = await redis(['GET', `athlete12:${code}`])
+      const raw = await redis(['GET', key])
       if (!raw) return res.status(404).json({ error: 'not_found' })
       return res.status(200).json(JSON.parse(raw))
     }
     if (req.method === 'POST') {
-      const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body
-      if (!validCode(body?.code) || typeof body?.data !== 'object') return res.status(400).json({ error: 'bad_request' })
+      if (typeof b.data !== 'object') return res.status(400).json({ error: 'bad_request' })
       const updatedAt = new Date().toISOString()
-      const payload = JSON.stringify({ data: body.data, updatedAt })
+      const payload = JSON.stringify({ data: b.data, updatedAt })
       if (payload.length > MAX) return res.status(413).json({ error: 'too_large' })
-      await redis(['SET', `athlete12:${body.code}`, payload])
+      await redis(['SET', key, payload])
       return res.status(200).json({ ok: true, updatedAt })
     }
     res.setHeader('Allow', 'GET, POST')

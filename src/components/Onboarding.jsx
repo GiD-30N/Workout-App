@@ -5,6 +5,8 @@ import { Icon } from './ui'
 import Icon3D from './Icons3D'
 import { Sheet } from './ui'
 import { RestoreForm } from './Cloud'
+import { LoginForm } from './Account'
+import ProfileForm from './ProfileForm'
 
 const WEEK = [
   ['Mon', 'Lower A', 'Strength'],
@@ -51,13 +53,19 @@ export default function Onboarding({ onDone, replay = false }) {
       <div className="display" style={{ marginTop: 0 }}>Bigger.<br />Faster.<br /><span className="accent">Fitter.</span></div>
       <p className="muted">A 12-week bodyweight programme for muscle, athletic performance and stamina that adapts to you. No gym, no equipment — just your body, a chair, a wall and a table.</p>
       <Feature ic={<Icon3D name="dumbbell" size={42} />} title="Starts at your level">A quick fitness test picks your starting version of every core exercise — then it gets harder as you get stronger.</Feature>
-      <Feature ic={<Icon3D name="bolt" size={42} />} title="Play better football">Sprints, agility, jumps and match-fitness intervals.</Feature>
+      <Feature ic={<Icon3D name="bolt" size={42} />} title="Athletic, not just big">Sprints, agility, jumps and match-fitness intervals for any sport.</Feature>
       <Feature ic={<Icon3D name="stopwatch" size={42} />} title="Everything tracked">Start date, every workout’s start and end time, rest timers and every time you open the app.</Feature>
       {!replay && (
         <button className="card tap" style={{ marginTop: 10 }} onClick={() => setRestoring(true)}>
-          <div className="row"><Icon3D name="phone" size={34} /><div className="grow"><div className="h3">Used Athlete 12 before?</div><div className="muted small">Restore your data with your backup passphrase</div></div></div>
+          <div className="row"><Icon3D name="phone" size={34} /><div className="grow"><div className="h3">Used Athlete 12 before?</div><div className="muted small">Log in to get your data back</div></div></div>
         </button>
       )}
+    </>,
+    <>
+      <div className="eyebrow">About you</div>
+      <div className="display" style={{ fontSize: 44 }}>Tell us about you</div>
+      <p className="muted small">This sets your daily calorie and protein targets. You can change it any time in Help.</p>
+      <ProfileForm />
     </>,
     <>
       <div className="eyebrow">Reality check</div>
@@ -160,9 +168,13 @@ export default function Onboarding({ onDone, replay = false }) {
     <div className="onb">
       {restoring && (
         <Sheet onClose={() => setRestoring(false)}>
-          <div className="h2" style={{ marginBottom: 6 }}>Restore your data</div>
-          <p className="muted small">Enter the passphrase you chose for cloud backup. Everything comes back: start date, workouts, tests, weights and food log.</p>
-          <RestoreForm onRestored={() => { setRestoring(false); onDone() }} />
+          <div className="h2" style={{ marginBottom: 6 }}>Log in</div>
+          <p className="muted small">Use the email you signed up with. Everything comes back: start date, workouts, tests, levels, weights and food log.</p>
+          <LoginForm onDone={() => { setRestoring(false); onDone() }} />
+          <details style={{ marginTop: 16 }}>
+            <summary className="muted small">I used a backup passphrase instead</summary>
+            <div style={{ marginTop: 10 }}><RestoreForm onRestored={() => { setRestoring(false); onDone() }} /></div>
+          </details>
         </Sheet>
       )}
       <div className="row">

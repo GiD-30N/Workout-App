@@ -57,6 +57,21 @@ const ICONS = {
       <Gloss cx={27} cy={25} rx={6} ry={3.5} />
     </>
   ),
+  bell: (u) => (
+    <>
+      <defs>
+        <Shadow id={u('s')} />
+        <Lin id={u('b')} c={['#fff3b0', '#facc15', '#ca8a04']} />
+        <Lin id={u('k')} c={['#fde68a', '#b45309']} />
+      </defs>
+      <g filter={`url(#${u('s')})`}>
+        <circle cx="32" cy="10" r="4" fill={`url(#${u('k')})`} />
+        <path d="M32 11c-10 0-16 8-16 17v9l-5 8c-1 2 0 4 2 4h38c2 0 3-2 2-4l-5-8v-9c0-9-6-17-16-17z" fill={`url(#${u('b')})`} />
+        <path d="M25 50a7 7 0 0 0 14 0z" fill={`url(#${u('k')})`} />
+      </g>
+      <Gloss cx={25} cy={22} rx={4} ry={8} o={0.5} rot={20} />
+    </>
+  ),
   calendar: (u) => (
     <>
       <defs>

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { pushSupported, isHomeScreenApp, isIOS, enablePush, updatePush, disablePush, testPush, pushErrorText } from '../lib/push'
 import { useStore } from '../lib/store'
 import { pushBackup, pullBackup, syncErrorText, codeFromPassphrase, passphraseProblem, keyFor } from '../lib/sync'
 import { buildIcs } from '../lib/ics'
@@ -31,20 +32,67 @@ export function Reminders() {
       })
   }
 
+  const push = state.settings?.push || {}
+  const setPush = (patch) => update((s) => ({ settings: { ...(s.settings || {}), push: { ...(s.settings?.push || {}), ...patch } } }))
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const canPush = pushSupported() && (!isIOS() || isHomeScreenApp())
+
+  // keep the server's copy of the time / start date up to date
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    if (!push.on) return
+    const t = setTimeout(() => updatePush({ time: r.time, startDate: state.startDate }).catch(() => {}), 800)
+    return () => clearTimeout(t)
+  }, [r.time, state.startDate, push.on])
+
+  const run = async (fn, ok) => {
+    setBusy(true); setMsg('')
+    try { await fn(); if (ok) setMsg(ok) } catch (e) { setMsg(pushErrorText(e)) } finally { setBusy(false) }
+  }
+
   return (
     <div className="stack">
       <div className="row">
+        <Icon3D name="bell" size={46} />
+        <div>
+          <div className="h3">Phone notifications</div>
+          <div className="muted small">A notification at your training time with today’s session. Skipped on rest days and once you’ve trained.</div>
+        </div>
+      </div>
+      <div>
+        <div className="eyebrow" style={{ marginBottom: 6 }}>Training time</div>
+        <input type="time" className="input" value={r.time} onChange={(e) => set({ time: e.target.value })} />
+      </div>
+      {!canPush ? (
+        <div className="card muted small">
+          {isIOS() && !isHomeScreenApp()
+            ? <>To get notifications, open Athlete 12 from your <b>Home Screen</b> icon (Share → Add to Home Screen), then come back here.</>
+            : <>This browser can’t show notifications. Update your iPhone to iOS 16.4 or newer, or use Calendar reminders below.</>}
+        </div>
+      ) : push.on ? (
+        <>
+          <div className="row">
+            <button className="btn block" disabled={busy} onClick={() => run(() => testPush({ startDate: state.startDate }), 'Sent — it should arrive in a few seconds.')}>Send a test</button>
+            <button className="btn ghost block" disabled={busy} onClick={() => run(async () => { await disablePush(); setPush({ on: false }) }, 'Notifications turned off.')}>Turn off</button>
+          </div>
+          <div className="muted tiny">On · training days at {r.time} (your phone’s time zone).</div>
+        </>
+      ) : (
+        <button className="btn primary block" disabled={busy} onClick={() => run(async () => { await enablePush({ time: r.time, startDate: state.startDate }); setPush({ on: true, since: new Date().toISOString() }) }, 'Done! You’ll get a notification at your training time.')}>{busy ? 'Turning on…' : 'Turn on notifications'}</button>
+      )}
+      {msg && <div className="small" style={{ color: 'var(--accent)' }}>{msg}</div>}
+
+      <div className="divider" />
+      <div className="row">
         <Icon3D name="calendar" size={46} />
         <div>
-          <div className="h3">Workout reminders</div>
+          <div className="h3">Or: iPhone Calendar</div>
           <div className="muted small">Puts all 12 weeks of sessions in your iPhone Calendar, with an alert before each one.</div>
         </div>
       </div>
       <div className="row">
-        <div className="grow">
-          <div className="eyebrow" style={{ marginBottom: 6 }}>Training time</div>
-          <input type="time" className="input" value={r.time} onChange={(e) => set({ time: e.target.value })} />
-        </div>
         <div className="grow">
           <div className="eyebrow" style={{ marginBottom: 6 }}>Alert</div>
           <select className="input" value={r.alert} onChange={(e) => set({ alert: +e.target.value })}>

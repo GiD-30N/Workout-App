@@ -85,7 +85,7 @@ export default function Food() {
         <Ring value={tot.protein} target={t.protein} color="var(--accent)" label="Protein" unit="g" />
       </div>
       <div className="muted tiny" style={{ margin: '6px 2px 0' }}>
-        {t.known ? `Based on ${t.kg} kg.` : 'Based on 70 kg until you log your weight in Progress.'} Protein 1.8 g/kg · calories with a +300–500 surplus{t.rest ? ', −300 on rest days' : ''}. Values are approximate.
+        {t.known ? `Based on ${t.kg} kg` : 'Based on 70 kg until you add your weight'}{t.goal ? ` and your goal (${t.goal.label.toLowerCase()})` : ' — add your age, height and goal in Help → Your profile for a personal target'}. Food values are approximate.
       </div>
 
       <div className="section-title"><span className="h2">Quick add</span>{flash && <span className="small accent">+ {flash}</span>}</div>

@@ -1,6 +1,6 @@
-import { SESSIONS, WEEKDAY_SESSION, WEEKS } from '../data/sessions'
-import { weekNumber, daysUntil } from './date'
-import { LADDERS } from '../data/ladders'
+import { SESSIONS, WEEKDAY_SESSION, WEEKS } from '../data/sessions.js'
+import { weekNumber, daysUntil } from './date.js'
+import { LADDERS } from '../data/ladders.js'
 
 export const TOTAL_WEEKS = 12
 

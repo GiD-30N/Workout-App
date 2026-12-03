@@ -72,6 +72,32 @@ api/
 
 Vercel → your project → **Storage** → **Create Database** → **Upstash for Redis** (free) → connect to this project → redeploy. The env vars `KV_REST_API_URL` / `KV_REST_API_TOKEN` are added automatically and `api/sync.js` picks them up.
 
+## Email login setup (one time)
+
+Login sends a 6-digit code by email through [Brevo](https://www.brevo.com) (free: 300 emails/day).
+
+1. Brevo → **Senders, domains & dedicated IPs** → add and verify the email you want codes sent from.
+2. Brevo → **SMTP & API** → **API keys** → create a key.
+3. Vercel → project → **Settings → Environment Variables**:
+   - `BREVO_API_KEY` = the key
+   - `MAIL_FROM` = `Athlete 12 <your-verified@email.com>`
+   - (optional) `AUTH_SECRET` = any long random text, used to sign login tokens
+4. Redeploy.
+
+How it works: `api/auth.js` stores a hashed code in Redis for 10 minutes (5 tries, rate-limited), then returns a signed token valid for 180 days. `api/sync.js` saves each account's data under `athlete12:user:<id>`.
+
+## Reminder notifications setup (one time)
+
+Phones get a notification at their training time (iPhone: app opened from the Home Screen, iOS 16.4+). The VAPID keys are generated automatically and stored in Redis.
+
+Something has to check every few minutes who is due. Vercel's free cron only runs once a day, so use [cron-job.org](https://cron-job.org) (free):
+
+- URL: `https://YOUR-DOMAIN/api/cron?key=YOUR_CRON_SECRET`
+- Schedule: every 10 minutes
+- Vercel env var `CRON_SECRET` = the same secret (recommended, so strangers can't trigger it)
+
+Files: `api/push.js` (key, subscribe, unsubscribe, test, done), `api/cron.js` (sends due reminders), `api/_push.js` (message for the day), `public/push-sw.js` (shows the notification), `src/lib/push.js` (client).
+
 ## Data
 
 Everything is saved in the browser's `localStorage` under the key `athlete12:v1`. Use **Help → Back up data** to export a JSON file, and **Restore** to import it on a new phone.

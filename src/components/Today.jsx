@@ -56,7 +56,7 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
     <div className="screen">
       <div className="screen-head">
         <div>
-          <div className="eyebrow">{fmtDate(now.toISOString(), { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+          <div className="eyebrow">{state.profile?.name ? `${now.getHours() < 12 ? 'Morning' : now.getHours() < 17 ? 'Afternoon' : 'Evening'}, ${state.profile.name} · ` : ''}{fmtDate(now.toISOString(), { weekday: 'long', day: 'numeric', month: 'long' })}</div>
           <div className="h1">Today</div>
         </div>
         {plan.status === 'active' && <span className="chip accent">Week {plan.week}/{TOTAL_WEEKS}</span>}

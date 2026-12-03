@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { createElement } from 'react'
-import { pushBackup } from './sync'
+import { pushBackup, pushAccount } from './sync'
 
 const KEY = 'athlete12:v1'
 const OPEN_GAP_MS = 10 * 60 * 1000 // a new "open" is logged after 10 min away
@@ -21,6 +21,7 @@ const EMPTY = {
   customFoods: [],
   badgeDates: {}, // { badgeId: ISO first unlocked }
   levels: {}, // personal step on each difficulty ladder (see lib/levels.js)
+  profile: {}, // name, sex, age, heightCm, weightKg, goal, sport
   levelNews: null,
   settings: { shortcutName: 'Athlete Timer', shortcutReady: false },
 }
@@ -57,8 +58,9 @@ export function StoreProvider({ children }) {
     }
     save(state)
     // Auto cloud backup: 8 s after the last change, if a sync code is set
+    const token = state.settings?.account?.token
     const code = state.settings?.syncCode
-    if (!code || !navigator.onLine) return
+    if ((!token && !code) || !navigator.onLine) return
     // Fingerprint of what matters (ignores the in-progress workout and the backup timestamp)
     const { active, settings, ...rest } = state
     void active
@@ -67,12 +69,14 @@ export function StoreProvider({ children }) {
     const fp = JSON.stringify([rest, settingsRest])
     if (fp === lastPushed.current) return
     const id = setTimeout(() => {
-      pushBackup(code, state)
+      ;(token ? pushAccount(token, state) : pushBackup(code, state))
         .then((at) => {
           lastPushed.current = fp
           setState((s) => ({ ...s, settings: { ...s.settings, lastSyncAt: at } }))
         })
-        .catch(() => {})
+        .catch((e) => {
+          if (e?.message === 'signed_out') setState((s) => ({ ...s, settings: { ...s.settings, account: { ...s.settings.account, token: null, expired: true } } }))
+        })
     }, 8000)
     return () => clearTimeout(id)
   }, [state])

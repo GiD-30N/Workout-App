@@ -60,3 +60,30 @@ export const passphraseProblem = (p) => {
 export async function keyFor(input) {
   return looksLikeCode(input) ? normaliseCode(input) : codeFromPassphrase(input)
 }
+
+// ---------- account (email login) ----------
+async function call(url, opts = {}) {
+  const r = await fetch(url, opts)
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) { const e = new Error(j.error || `http_${r.status}`); e.info = j; throw e }
+  return j
+}
+export const sendCode = (email) => call('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'send', email }) })
+export const verifyCode = (email, code) => call('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'verify', email, code }) })
+export const pullAccount = (token) => call('/api/sync', { headers: { Authorization: `Bearer ${token}` } })
+export const pushAccount = (token, state) =>
+  call('/api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ data: syncPayload(state) }) }).then((j) => j.updatedAt)
+
+export const hasProgress = (s) => (s.workouts?.length || 0) > 0 || Object.keys(s.tests || {}).length > 0 || (s.weights?.length || 0) > 0
+
+export const authErrorText = (e) =>
+  ({
+    bad_email: 'That email doesn’t look right.',
+    wait: 'Please wait a few seconds before asking for another code.',
+    too_many: 'Too many codes requested. Try again in an hour.',
+    expired: 'That code has expired. Ask for a new one.',
+    wrong_code: `Wrong code${e?.info?.left != null ? ` — ${e.info.left} tries left` : ''}.`,
+    too_many_tries: 'Too many wrong tries. Ask for a new code.',
+    email_failed: 'We couldn’t send the email. Try again in a minute.',
+    not_configured: 'Login isn’t switched on for this app yet.',
+  })[e?.message] || 'Something went wrong. Check your internet and try again.'

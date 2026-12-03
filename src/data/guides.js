@@ -126,10 +126,12 @@ Football is repeated short sprints (mostly 5–20 m) with sharp turns and joggin
     title: 'Pelvic floor & sexual fitness',
     icon: 'heart',
     md: `
-Sexual stamina is helped most by a pelvic floor that is strong, controllable **and able to relax**, good cardio fitness, and mobile, strong hips. Small clinical trials show pelvic floor training can improve erectile function and ejaculatory control. Expect gradual change over months, not dramatic results.
+Sexual stamina is helped most by a pelvic floor that is strong, controllable **and able to relax**, good cardio fitness, and mobile, strong hips. Clinical trials show pelvic floor training can improve bladder control and sexual function — for men, erectile function and ejaculatory control; for women, control, sensation and post-pregnancy recovery. Expect gradual change over months, not dramatic results.
 
 **1 · Find the muscles**
-- Imagine stopping urine midstream and holding in gas at the same time. You'll feel a lift inward and upward behind the scrotum; the base of the penis draws in slightly.
+- Imagine stopping urine midstream and holding in gas at the same time. You'll feel a gentle lift inward and upward between your legs.
+  - **Men:** the lift is felt behind the scrotum; the base of the penis draws in slightly.
+  - **Women:** the lift is felt around the vagina and back passage, drawing up and in.
 - You can test once by slowing your urine flow, but **don't train on the toilet**.
 - Glutes, thighs and abs stay relaxed. Keep breathing.
 
@@ -153,7 +155,7 @@ Sexual stamina is helped most by a pelvic floor that is strong, controllable **a
 
 **Avoid:** squeezing glutes/thighs/abs instead, holding your breath, hundreds of reps a day, never fully relaxing.
 
-**See a doctor if** you have pelvic, testicular or perineal pain, pain urinating or ejaculating, or persistent erection problems — in young men these can be early signs of circulation, hormone or stress issues. Good sleep, little alcohol and no smoking matter as much as any exercise.
+**See a doctor if** you have pelvic or genital pain, pain when urinating or during sex, leaking that doesn’t improve, or persistent erection problems — these can be early signs of circulation, hormone or stress issues worth checking. Pregnant or recently gave birth? Ask your midwife or doctor before starting. Good sleep, little alcohol and no smoking matter as much as any exercise.
 `,
   },
   {
