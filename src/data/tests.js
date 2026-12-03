@@ -38,7 +38,7 @@ export const LEVELS = [
 
 // Guided order for a test session. 'warmup' / 'cooldown' expand to those steps.
 export const TEST_FLOW = [
-  { kind: 'info', title: 'What this test is', body: 'This isn’t a workout — it’s a measurement. You do each test once at full effort and the app records your numbers. You repeat the same test in Weeks 4, 8 and 12 to see exactly how much you’ve improved. It takes about 60–75 minutes. Rest fully between tests so each result is your real best.' },
+  { kind: 'info', title: 'What this test is', body: 'This isn’t a workout — it’s a measurement. You do each test once at full effort; your numbers pick the starting version of each core exercise for you. You repeat the same test in Weeks 4, 8 and 12 to see exactly how much you’ve improved. It takes about 60–75 minutes. Rest fully between tests so each result is your real best.' },
   { kind: 'measure', ids: ['weight', 'chest', 'armRelaxed', 'armFlexed', 'waist', 'rhr'], title: 'Body measurements', body: 'Fill in what you can now. Weight and resting heart rate are best taken first thing this morning — enter those if you have them, or add them tomorrow morning in Progress.' },
   'warmup',
   { kind: 'maxreps', id: 'pushups', title: 'Max push-ups', body: 'Chest to fist height, body straight, no resting at the top. Stop when your form breaks, then enter how many you did.', rest: 180 },

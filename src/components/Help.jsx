@@ -151,7 +151,7 @@ export default function Help({ guideId, setGuideId, onReplay }) {
       <div className="card small">
         Open the site in <b>Safari</b> → tap <b>Share</b> → <b>Add to Home Screen</b> → <b>Add</b>. It opens full-screen and works offline.
       </div>
-      <p className="muted tiny" style={{ textAlign: 'center', marginTop: 22 }}>Athlete 12 · built for Gideon</p>
+      <p className="muted tiny" style={{ textAlign: 'center', marginTop: 22 }}>Athlete 12 · made by Gideon</p>
     </div>
   )
 }

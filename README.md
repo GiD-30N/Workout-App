@@ -29,9 +29,11 @@ src/
     library.js     ← how-to cards for every exercise
     guides.js      ← long-form guides in Markdown (football, pelvic floor, nutrition…)
     tests.js       ← fitness-test metrics, units, milestone targets, level thresholds
+    ladders.js     ← difficulty ladders (easiest → hardest) for 12 core movements + start rules from the Day 0 test
   lib/
     store.js       ← app state in localStorage + logs every app open
-    programme.js   ← "what do I do today?": start date → week → phase → session
+    programme.js   ← "what do I do today?": start date → week → phase → session (+ your personal variations)
+    levels.js      ← adaptive levels: start from the test, move up/down from logged reps, manual easier/harder
     date.js        ← date and time helpers (local time, durations)
     sound.js       ← timer beeps (iOS needs a tap before audio works)
   components/

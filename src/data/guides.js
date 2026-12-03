@@ -19,6 +19,12 @@ export const GUIDES = [
 - **Build** = muscle & strength · **Power** = explosiveness · **Endure** = stamina · **Mobility** = range · **Prehab** = injury-proofing.
 - **RPE 1–10** — how hard it feels; 10 is all-out.
 
+**Your personal levels**
+- Core movements (push-ups, squats, rows, planks and more) each have a ladder from easiest to hardest.
+- Your **Day 0 test** picks your starting step — e.g. fewer than 5 push-ups starts you on incline push-ups.
+- After each set, **log the reps you actually did**. Hit the top of the range on every set twice in a row and you move up; fall short twice and you move down.
+- Each exercise shows **why** you're on it, and **Easier / Harder** lets you change it yourself.
+
 **Rule for every set:** if form breaks, end the set.
 `,
   },
@@ -27,12 +33,12 @@ export const GUIDES = [
     title: 'Realistic expectations',
     icon: 'target',
     md: `
-In 12 weeks you can realistically add **3–6 kg** (mostly muscle if you eat and train as planned), get clearly stronger and fitter, and move like a better athlete. It's the first, fastest block of a 1–2 year build.
+In 12 weeks a beginner can realistically add **3–6 kg** (mostly muscle if you eat and train as planned), get clearly stronger and fitter, and move like a better athlete. It's the first, fastest block of a 1–2 year build.
 
 **In your favour**
-- Slim beginners respond fastest — your first 3–6 months give the biggest gains.
-- At 188 cm each kilo spreads over a long frame, so visible change takes more mass — but broad shoulders suit your height.
-- You're probably already lean, so abs show as your core thickens.
+- Beginners respond fastest — your first 3–6 months give the biggest gains.
+- If you're tall, each kilo spreads over a longer frame, so visible change takes a little more mass.
+- If you're already lean, abs show as your core thickens.
 
 **Honest limits of bodyweight-only**
 - **Legs:** past ~25 squats they build endurance, not size — so the plan moves you to single-leg work and slow tempos.
@@ -82,7 +88,7 @@ If the next variation is too hard, make the current one harder first:
     md: `
 Football is repeated short sprints (mostly 5–20 m) with sharp turns and jogging between. You're training **first-step speed, change of direction, and recovery between efforts** — the last one is what quick counter-attacking football depends on.
 
-**No cones?** Use shoes, bottles or stones. One long walking stride at 188 cm ≈ 1 m. Measure once with a phone tape app.
+**No cones?** Use shoes, bottles or stones. One long walking stride is roughly 1 m for most adults. Measure once with a phone tape app.
 
 **Sprint drills (Wednesday, 8–10 min)**
 1. **A-march** 2 × 15 m — knee to hip height, toes up, opposite arm cheek to hip.

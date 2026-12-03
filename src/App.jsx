@@ -11,6 +11,8 @@ import Help from './components/Help'
 import Food from './components/Food'
 import { computeStats, unlockedBadges } from './lib/achievements'
 import { targets } from './lib/nutrition'
+import { syncLevels } from './lib/levels'
+import { dayPlan } from './lib/programme'
 
 const TABS = [
   ['today', 'Today', 'sun'],
@@ -24,6 +26,13 @@ const TABS = [
 export default function App() {
   const { state, update } = useStore()
   const [toast, setToast] = useState(null)
+
+  // Personal levels follow the Day 0 test, and step up each phase if no reps were logged
+  const phaseNow = (() => { const d = dayPlan(state.startDate); return d.status === 'active' ? d.phase : 1 })()
+  useEffect(() => {
+    const next = syncLevels(state.levels, state.tests, phaseNow, state.workouts)
+    if (next !== state.levels) update(() => ({ levels: next }))
+  }, [state.levels, state.tests, phaseNow, state.workouts, update])
 
   // Badges: record the first time each one unlocks and celebrate it
   const unlocked = useMemo(() => unlockedBadges(computeStats(state, targets(state).protein)), [state])

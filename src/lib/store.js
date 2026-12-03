@@ -20,6 +20,8 @@ const EMPTY = {
   food: {}, // { 'YYYY-MM-DD': { items: [...] } }
   customFoods: [],
   badgeDates: {}, // { badgeId: ISO first unlocked }
+  levels: {}, // personal step on each difficulty ladder (see lib/levels.js)
+  levelNews: null,
   settings: { shortcutName: 'Athlete Timer', shortcutReady: false },
 }
 

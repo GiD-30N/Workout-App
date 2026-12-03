@@ -22,6 +22,46 @@ function pushupPoses({ boxH = 0, topY = -66, botY = -20, toeX = -84 } = {}) {
 }
 
 const PU = pushupPoses()
+
+// Incline push-up: hands on a table/bed edge 45 cm high
+const IPU = (() => {
+  const handH = 45
+  const toe = toeAt(-70, 40)
+  const top = bodyLine(toe.a, -handH - 4 - 58)
+  const bot = bodyLine(toe.a, -handH - 4 - 18)
+  const wx = top.shoulder[0] + 4
+  const base = { fn: toe, ff: toe, ep: [-1, -0.7] }
+  return {
+    top: { ...base, pelvis: top.pelvis, a1: top.a1, a2: top.a2, neck: top.a1 + 4, hn: palm(wx, -handH), hf: palm(wx - 3, -handH) },
+    bot: { ...base, pelvis: bot.pelvis, a1: bot.a1, a2: bot.a2, neck: bot.a1 + 6, hn: palm(wx, -handH), hf: palm(wx - 3, -handH), us: 0.8 },
+    box: [wx - 14, -handH, 70, handH],
+  }
+})()
+
+// Knee push-up / knee plank: body straight from the knees, shins on the floor
+function kneeLine(knee, shoulderY) {
+  const total = R.th + R.lum + R.tho
+  const ang = (Math.acos(Math.max(-1, Math.min(1, (shoulderY - knee[1]) / total))) * 180) / Math.PI
+  const pelvis = at(knee, ang, R.th)
+  return { pelvis, a1: ang, a2: ang, shoulder: at(pelvis, ang, R.lum + R.tho) }
+}
+const KNEE = [-10, -6]
+const kneeLegs = { fn: { a: [KNEE[0] - R.sh, -7], fa: 268 }, ff: { a: [KNEE[0] - R.sh - 2, -7], fa: 268 }, kp: [0, 1] }
+const KPU = (() => {
+  const top = kneeLine(KNEE, -66)
+  const bot = kneeLine(KNEE, -20)
+  const wx = top.shoulder[0] + 2
+  const base = { ...kneeLegs, ep: [-1, -0.7] }
+  return {
+    top: { ...base, pelvis: top.pelvis, a1: top.a1, a2: top.a2, neck: top.a1 + 4, hn: palm(wx), hf: palm(wx - 3) },
+    bot: { ...base, pelvis: bot.pelvis, a1: bot.a1, a2: bot.a2, neck: bot.a1 + 6, hn: palm(wx), hf: palm(wx - 3), us: 0.78 },
+  }
+})()
+const kneePlankPose = (lift = 0) => {
+  const b = kneeLine(KNEE, -40 + lift)
+  const ex = b.shoulder[0]
+  return { ...kneeLegs, pelvis: b.pelvis, a1: b.a1, a2: b.a2, neck: b.a1 + 3, hn: { w: [ex + 27, -5], ha: 90 }, hf: { w: [ex + 24, -5], ha: 90 }, ep: [0, 1] }
+}
 const DPU = pushupPoses({ boxH: 46, topY: -64, botY: -19 })
 
 // ---------- pike push-up ----------
@@ -310,6 +350,34 @@ export const ANIMS = {
       { p: { view: 'front', pelvis: [30, -12], a1: 180, a2: 180, sp: 0.25, neck: 180, nk: 0.35, hr: palm(50), hl: palm(-50), epr: [0.6, -1], noLegs: true, back: true }, t: 1600, h: 300 },
       { p: { view: 'front', pelvis: [0, -50], a1: 180, a2: 180, sp: 0.25, neck: 180, nk: 0.35, hr: palm(50), hl: palm(-50), noLegs: true, back: true }, t: 1000, h: 400 },
       { p: { view: 'front', pelvis: [-30, -12], a1: 180, a2: 180, sp: 0.25, neck: 180, nk: 0.35, hr: palm(50), hl: palm(-50), epl: [-0.6, -1], noLegs: true, back: true }, t: 1600, h: 300 },
+    ],
+  },
+  inclinePushup: {
+    cue: 'Hands on a sturdy table or bed edge, body in one straight line, chest to the edge',
+    props: [{ r: IPU.box, c: 'box' }],
+    keys: [{ p: IPU.top, t: 1000, h: 300 }, { p: IPU.bot, t: 1700, h: 300 }],
+  },
+  kneePushup: {
+    cue: 'Knees on the floor, straight line from knees to head, chest to a fist from the floor',
+    keys: [{ p: KPU.top, t: 1000, h: 300 }, { p: KPU.bot, t: 1700, h: 300 }],
+  },
+  kneePlank: {
+    cue: 'Forearms and knees down, straight line from knees to head, glutes and abs braced',
+    keys: [{ p: kneePlankPose(0), t: 1600, h: 200 }, { p: kneePlankPose(-1.5), t: 1600, h: 200 }],
+  },
+  boxSquat: {
+    cue: 'Sit back until you lightly touch the chair, don’t rest — stand straight back up',
+    props: [{ r: [-68, -46, 44, 5], c: 'box' }, { r: [-66, -41, 4, 41], c: 'box' }, { r: [-30, -41, 4, 41], c: 'box' }],
+    keys: [
+      { p: stand({ hn: { fk: [10, 14] }, hf: { fk: [8, 12] } }), t: 1000, h: 400 },
+      { p: { pelvis: legUp([0, -7], 158, -100), a1: 146, a2: 142, neck: 160, hn: { fk: [90, 90] }, hf: { fk: [88, 88] }, fn: flat(0), ff: flat(-4) }, t: 2000, h: 400 },
+    ],
+  },
+  legRaiseBent: {
+    cue: 'Hands under your hips, knees bent, lift until thighs are vertical, lower slowly',
+    keys: [
+      { p: supine({ hn: { w: [-4, -4], ha: 90 }, hf: { w: [-2, -4], ha: 90 }, fn: { fk: [96, 82], fa: 120 }, ff: { fk: [95, 81], fa: 120 } }), t: 2200, h: 200 },
+      { p: supine({ hn: { w: [-4, -4], ha: 90 }, hf: { w: [-2, -4], ha: 90 }, fn: { fk: [178, 92], fa: 100 }, ff: { fk: [177, 91], fa: 100 } }), t: 1100, h: 300 },
     ],
   },
   pike: {
@@ -631,7 +699,8 @@ export const ANIMS = {
 
 // Turn exercise name + library id into the most exact animation
 const RULES = [
-  [/nordic/, 'nordic'], [/bird dog|bear crawl/, 'birddog'], [/drill|a-skip/, 'askip'],
+  [/nordic/, 'nordic'], [/plank on knees/, 'kneePlank'], [/incline pike/, 'pike'], [/incline push/, 'inclinePushup'], [/knee push|on knees/, 'kneePushup'],
+  [/box squat/, 'boxSquat'], [/leg raise, knees bent/, 'legRaiseBent'], [/one-arm assisted/, 'tableRowStraight'], [/bird dog|bear crawl/, 'birddog'], [/drill|a-skip/, 'askip'],
   [/decline/, 'declinePushup'], [/clap/, 'clapPushup'], [/archer/, 'archer'], [/handstand/, 'hspu'], [/pike/, 'pike'],
   [/(legs straight|feet elevated)/, (lib) => (lib === 'dips' ? 'dipsStraight' : lib === 'tableRow' ? 'tableRowStraight' : null)],
   [/deficit bulgarian/, 'deficitBulgarian'], [/bulgarian/, 'bulgarian'], [/split squat jump|split-squat jump/, 'splitJump'], [/split squat/, 'splitSquat'],

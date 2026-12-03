@@ -1,5 +1,6 @@
 import { SESSIONS, WEEKDAY_SESSION, WEEKS } from '../data/sessions'
 import { weekNumber, daysUntil } from './date'
+import { LADDERS } from '../data/ladders'
 
 export const TOTAL_WEEKS = 12
 
@@ -32,7 +33,12 @@ export function dayPlan(startDate, date = new Date()) {
 }
 
 // Build the exact exercise list for a session in a given week
-export function buildSession(sessionId, week) {
+// Extra instructions in the phase dose after the rep range, e.g. ", tempo 3-1-1"
+const extraOf = (dose = '') => { const m = dose.match(/,\s*(.+)$/); return m ? `, ${m[1]}` : '' }
+
+// Build the exact exercise list for a session in a given week.
+// `levels` (from state.levels) picks each core movement's personal variation.
+export function buildSession(sessionId, week, levels = {}) {
   const s = SESSIONS[sessionId]
   if (!s) return null
   const phase = phaseOfWeek(week)
@@ -48,11 +54,26 @@ export function buildSession(sessionId, week) {
       if (week === 9) interval.sets = 1 // repeated sprints start as 1 set
       if (lighter) interval.rounds = Math.max(1, Math.ceil((interval.rounds * 2) / 3))
     }
+    const lighterNote = lighter && e.sets[p] > 1 ? ` → ${sets} sets this week` : ''
+    if (e.ladder) {
+      const L = LADDERS[e.ladder]
+      const lv = levels[e.ladder] || { idx: L.fallback, by: 'default', note: 'Standard start — log your Day 0 test to personalise this' }
+      const idx = Math.max(0, Math.min(L.steps.length - 1, lv.idx))
+      const st = L.steps[idx]
+      const per = st.per ? `/${st.per}` : ''
+      const hold = st.hold ? st.hold[p] : 0
+      const extra = hold ? '' : extraOf(e.dose[p]).replace(/,\s*tempo 3-1-1/, st.name.includes('tempo') ? '' : ', tempo 3-1-1')
+      const dose = hold ? `${e.sets[p]} × ${hold} s${per}` : `${e.sets[p]} × ${st.reps[0]}–${st.reps[1]}${per}${extra}`
+      return {
+        lib: e.lib, type: e.type, name: st.name, dose: dose + lighterNote, sets, rest: e.rest[p], hold, interval: null,
+        ladder: e.ladder, level: idx, levels: L.steps.length, min: st.reps?.[0] ?? 0, max: st.reps?.[1] ?? 0, why: lv.note, by: lv.by,
+      }
+    }
     return {
       lib: e.lib,
       type: e.type,
       name: e.names[p],
-      dose: e.dose[p] + (lighter && e.sets[p] > 1 ? ` → ${sets} sets this week` : ''),
+      dose: e.dose[p] + lighterNote,
       sets,
       rest: e.rest[p],
       hold: e.hold ? e.hold[p] : 0,

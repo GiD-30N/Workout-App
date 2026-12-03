@@ -10,6 +10,7 @@ import { IntervalTimer } from './Timers'
 import { IPhoneStatus } from './IPhoneTimer'
 import Icon3D from './Icons3D'
 import ExerciseDemo from './ExerciseDemo'
+import { LADDERS } from '../data/ladders'
 
 // ---------- build the ordered list of steps for a session ----------
 function warmSteps(list, section, listKey) {
@@ -150,8 +151,60 @@ function Stopwatch({ step, value, onValue }) {
   )
 }
 
+// ---------- personal level line + easier / harder ----------
+function LevelLine({ ex, onChange }) {
+  return (
+    <div className="level-line">
+      <div className="level-dots">
+        {Array.from({ length: ex.levels }).map((_, k) => <i key={k} className={k <= ex.level ? 'on' : ''} />)}
+        <span className="tiny muted" style={{ marginLeft: 6 }}>Level {ex.level + 1} of {ex.levels}</span>
+      </div>
+      <div className="tiny muted" style={{ margin: '2px 0 6px' }}>{ex.why}</div>
+      <div className="row" style={{ gap: 6 }}>
+        <button className="btn sm" disabled={ex.level === 0} onClick={() => onChange && onChange(ex.ladder, -1)}>Easier</button>
+        <button className="btn sm" disabled={ex.level >= ex.levels - 1} onClick={() => onChange && onChange(ex.ladder, 1)}>Harder</button>
+      </div>
+    </div>
+  )
+}
+
+// ---------- reps you actually did (drives automatic level changes) ----------
+function RepCounter({ step, active, workouts, onDone }) {
+  const ex = step.ex
+  const initial = (() => {
+    const [ei, si] = step.key.split('-').map(Number)
+    const prev = active.reps?.[`${ei}-${si - 1}`]
+    if (prev != null) return prev
+    for (let k = workouts.length - 1; k >= 0; k--) {
+      const p = workouts[k].perf?.[ex.ladder]
+      if (p && p.idx === ex.level && p.reps?.length) return p.reps[Math.min(si, p.reps.length - 1)]
+    }
+    return ex.min
+  })()
+  const [n, setN] = useState(initial)
+  const inRange = n >= ex.max ? 'top' : n < ex.min ? 'low' : 'mid'
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <div className="row" style={{ justifyContent: 'center', gap: 18 }}>
+        <button className="icon-btn" style={{ width: 54, height: 54, fontSize: 26 }} onClick={() => setN((v) => Math.max(0, v - 1))} aria-label="One fewer">−</button>
+        <div style={{ textAlign: 'center', minWidth: 90 }}>
+          <div className="giant" style={{ fontSize: 64 }}>{n}</div>
+          <div className="tiny muted">reps done · target {ex.min}–{ex.max}</div>
+        </div>
+        <button className="icon-btn" style={{ width: 54, height: 54, fontSize: 26 }} onClick={() => setN((v) => v + 1)} aria-label="One more">+</button>
+      </div>
+      <div className="tiny" style={{ textAlign: 'center', color: inRange === 'top' ? 'var(--accent)' : inRange === 'low' ? 'var(--orange)' : 'var(--muted)' }}>
+        {inRange === 'top' ? 'Top of the range — keep this up and you’ll move up a level' : inRange === 'low' ? 'Below the range — that’s fine, log it honestly' : 'In the range — aim for the top number'}
+      </div>
+      <button className="btn primary block" style={{ height: 60, fontSize: 18 }} onClick={() => onDone(n)}>
+        <Icon name="check" size={22} stroke={3} /> Done — {n} reps
+      </button>
+    </div>
+  )
+}
+
 // ---------- the player ----------
-export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish, onNeedSetup }) {
+export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish, onNeedSetup, onLevel }) {
   const { state, update } = useStore()
   const active = state.active
   const steps = useMemo(() => buildSteps(plan, isTest), [plan, isTest])
@@ -164,9 +217,10 @@ export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish,
   const patch = (fn) => update((s) => ({ active: { ...s.active, ...fn(s.active) } }))
   const go = (n) => patch(() => ({ step: Math.max(0, Math.min(steps.length - 1, n)), timer: null }))
 
-  const complete = () => {
+  const complete = (reps) => {
     patch((a) => {
       const next = { step: i + 1, timer: null }
+      if (reps != null && step.key) next.reps = { ...(a.reps || {}), [step.key]: reps }
       if (step.key) next.done = { ...(a.done || {}), [step.key]: new Date().toISOString() }
       if (step.check) {
         const [list, k] = step.check
@@ -204,7 +258,9 @@ export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish,
       )
       break
     case 'reps':
-      body = (
+      body = step.ex?.ladder ? (
+        <RepCounter key={i} step={step} active={active} workouts={state.workouts} onDone={(n) => { unlockAudio(); complete(n) }} />
+      ) : (
         <button className="btn primary block" style={{ height: 64, fontSize: 19, marginTop: 6 }} onClick={() => { unlockAudio(); complete() }}>
           <Icon name="check" size={22} stroke={3} /> Done
         </button>
@@ -267,6 +323,22 @@ export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish,
         <div style={{ textAlign: 'center' }}>
           <Icon3D name="target" size={84} />
           <p className="muted">{isTest ? 'Results saved — see them in Progress → Tests.' : 'Every step done. Save it to your log.'}</p>
+          {isTest && point === 'd0' && state.levels && (
+            <div className="card tight" style={{ textAlign: 'left', marginBottom: 12 }}>
+              <div className="eyebrow accent" style={{ marginBottom: 6 }}>Your starting levels</div>
+              {Object.entries(LADDERS).map(([id, l]) => {
+                const lv = state.levels[id]
+                if (!lv) return null
+                return (
+                  <div key={id} className="row between small" style={{ padding: '3px 0' }}>
+                    <span className="muted">{l.label}</span>
+                    <span style={{ textAlign: 'right' }}><b>{l.steps[lv.idx].name}</b> <span className="muted tiny">({lv.idx + 1}/{l.steps.length})</span></span>
+                  </div>
+                )
+              })}
+              <div className="muted tiny" style={{ marginTop: 6 }}>Log your reps in each workout and these move up as you get stronger.</div>
+            </div>
+          )}
           <button className="btn primary block" onClick={onFinish}>Finish &amp; save</button>
         </div>
       )
@@ -289,6 +361,7 @@ export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish,
             {step.sub && step.kind !== 'rest' && <div className="small accent" style={{ fontWeight: 600 }}>{step.sub}</div>}
             {step.cue && <div className="muted small" style={{ marginTop: 4 }}>{step.cue}</div>}
             {step.body && step.kind !== 'info' && <div className="muted small" style={{ marginTop: 4 }}>{step.body}</div>}
+            {step.ex?.ladder && step.kind !== 'rest' && <LevelLine ex={step.ex} onChange={onLevel} />}
           </div>
           {step.lib && <button className="icon-btn" onClick={() => onOpenLib(step.lib)} aria-label="How to"><Icon name="info" size={20} /></button>}
         </div>

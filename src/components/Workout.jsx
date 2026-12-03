@@ -12,6 +12,7 @@ import TestForm from './TestForm'
 import { IPhoneTimerSetup } from './IPhoneTimer'
 import GuidedPlayer from './GuidedPlayer'
 import { useWakeLock, wakeLockSupported } from '../lib/wakelock'
+import { applyPerformance, manualChange } from '../lib/levels'
 
 function Checklist({ title, items, checks = [], onToggle }) {
   const [open, setOpen] = useState(true)
@@ -51,7 +52,7 @@ export default function Workout({ onOpenLib, onExit }) {
 
   if (!active) return null
   const isTest = active.sessionId === 'test'
-  const plan = isTest ? null : buildSession(active.sessionId, active.week)
+  const plan = isTest ? null : buildSession(active.sessionId, active.week, state.levels)
   const elapsed = (Date.now() - new Date(active.startedAt)) / 1000
   const done = active.done || {}
   const guided = active.view !== 'list'
@@ -123,7 +124,24 @@ export default function Workout({ onOpenLib, onExit }) {
       notes,
       setLog: done,
     }
-    update((s) => ({ workouts: [...s.workouts, rec], active: null }))
+    // Performance on each personal-level exercise → automatic level changes
+    const perf = {}
+    if (plan) {
+      plan.exercises.forEach((ex, ei) => {
+        if (!ex.ladder) return
+        const keys = Array.from({ length: ex.sets }, (_, si) => `${ei}-${si}`)
+        perf[ex.ladder] = {
+          idx: ex.level, sets: ex.sets, min: ex.min, max: ex.max, hold: !!ex.hold,
+          reps: keys.map((k) => active.reps?.[k]).filter((r) => r != null),
+          done: keys.filter((k) => done[k]).length,
+        }
+      })
+      rec.perf = perf
+    }
+    update((s) => {
+      const { levels, news } = applyPerformance(s.levels || {}, perf)
+      return { workouts: [...s.workouts, rec], active: null, levels, levelNews: news.length ? { at: endedAt, items: news } : s.levelNews }
+    })
     onExit()
   }
 
@@ -156,7 +174,7 @@ export default function Workout({ onOpenLib, onExit }) {
 
       {guided ? (
         <div className="stack">
-          <GuidedPlayer plan={plan} isTest={isTest} point={active.point} onOpenLib={onOpenLib} onFinish={() => setFinishing(true)} onNeedSetup={() => setSetup(true)} />
+          <GuidedPlayer plan={plan} isTest={isTest} point={active.point} onOpenLib={onOpenLib} onFinish={() => setFinishing(true)} onNeedSetup={() => setSetup(true)} onLevel={(id, d) => update((s) => ({ levels: manualChange(s.levels || {}, id, d) }))} />
           <div className="row" style={{ marginTop: 6 }}>
             <button className="btn ghost grow" onClick={() => setFinishing(true)}>Finish now</button>
             <button className="btn ghost grow" onClick={onExit}>Minimise</button>

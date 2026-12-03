@@ -49,8 +49,8 @@ export default function Onboarding({ onDone, replay = false }) {
     <>
       <div className="row between"><div className="eyebrow">Athlete 12</div><Icon3D name="bolt" size={56} /></div>
       <div className="display" style={{ marginTop: 0 }}>Bigger.<br />Faster.<br /><span className="accent">Fitter.</span></div>
-      <p className="muted">Your 12-week bodyweight programme for muscle, football performance and stamina. No gym, no equipment — just your body, a chair, a wall and a table.</p>
-      <Feature ic={<Icon3D name="dumbbell" size={42} />} title="Build muscle">Chest, shoulders, arms, back, legs and core — progressive bodyweight training.</Feature>
+      <p className="muted">A 12-week bodyweight programme for muscle, athletic performance and stamina that adapts to you. No gym, no equipment — just your body, a chair, a wall and a table.</p>
+      <Feature ic={<Icon3D name="dumbbell" size={42} />} title="Starts at your level">A quick fitness test picks your starting version of every core exercise — then it gets harder as you get stronger.</Feature>
       <Feature ic={<Icon3D name="bolt" size={42} />} title="Play better football">Sprints, agility, jumps and match-fitness intervals.</Feature>
       <Feature ic={<Icon3D name="stopwatch" size={42} />} title="Everything tracked">Start date, every workout’s start and end time, rest timers and every time you open the app.</Feature>
       {!replay && (
@@ -149,7 +149,7 @@ export default function Onboarding({ onDone, replay = false }) {
       </div>
       <div className="card" style={{ marginTop: 14 }}>
         <div className="h3">Before Week 1: Day 0 fitness test</div>
-        <div className="muted small">Push-ups, squats, plank, table rows, wall sit, 2.4 km run, 30 m sprint, broad jump, resting heart rate, plus weight and measurements. Log it in <b>Progress → Tests</b> — it sets your starting level.</div>
+        <div className="muted small">Push-ups, squats, plank, table rows, wall sit, 2.4 km run, 30 m sprint, broad jump, resting heart rate, plus weight and measurements. Start it from <b>Today</b> — your results pick the starting version of each exercise for you.</div>
       </div>
     </>,
   ]

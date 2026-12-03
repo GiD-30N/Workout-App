@@ -11,7 +11,7 @@ export default defineConfig({
       manifest: {
         name: 'Athlete 12 — 12-Week Programme',
         short_name: 'Athlete 12',
-        description: "Gideon's 12-week bodyweight athletic programme",
+        description: "A progressive 12-week bodyweight programme that adapts to you",
         theme_color: '#0e1116',
         background_color: '#0e1116',
         display: 'standalone',

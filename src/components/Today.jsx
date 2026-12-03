@@ -115,7 +115,7 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
             </div>
           )
         }
-        const s = buildSession(sid, plan.week)
+        const s = buildSession(sid, plan.week, state.levels)
         return (
           <div className="hero">
             <div className="eyebrow">Week {plan.week} · Phase {plan.phase} — {PHASES[plan.phase].name}</div>
@@ -165,6 +165,17 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
             <span className="muted tiny">{workoutsInWeek(state.workouts, state.startDate, plan.week).filter((w) => w.sessionId !== 'match').length} {"session"}{workoutsInWeek(state.workouts, state.startDate, plan.week).filter((w) => w.sessionId !== "match").length === 1 ? "" : "s"} this week</span>
           </div>
         </>
+      )}
+
+      {state.levelNews && (
+        <div className="card" style={{ marginTop: 14, borderColor: 'rgba(198,255,61,0.45)' }}>
+          <div className="row between"><span className="eyebrow accent">Your levels</span><button className="muted tiny" onClick={() => update(() => ({ levelNews: null }))}>Dismiss</button></div>
+          {state.levelNews.items.map((n, k) => (
+            <div key={k} className="small" style={{ marginTop: 6 }}>
+              {n.dir === 'up' ? '⬆️ Level up! Next time: ' : n.dir === 'down' ? '⬇️ Next time, build up on: ' : '✅ Top of the range on '}<b>{n.name}</b>{n.dir === 'almost' ? ' — do it once more to move up' : ''}
+            </div>
+          ))}
+        </div>
       )}
 
       {d0Empty && plan.status === 'active' && (
@@ -226,7 +237,8 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
 }
 
 export function SessionPreview({ sessionId, week, onClose }) {
-  const s = buildSession(sessionId, week)
+  const { state } = useStore()
+  const s = buildSession(sessionId, week, state.levels)
   return (
     <Sheet onClose={onClose}>
       <div className="eyebrow">Week {week} · Phase {s.phase}</div>
@@ -239,6 +251,7 @@ export function SessionPreview({ sessionId, week, onClose }) {
             <div className="grow">
               <div className="h3">{e.name}</div>
               <div className="small accent">{e.dose}</div>
+              {e.ladder && <div className="tiny muted">Level {e.level + 1} of {e.levels} · {e.why}</div>}
               <div className="row" style={{ marginTop: 4 }}><Badge type={e.type} />{e.rest > 0 && <span className="muted tiny">Rest {e.rest} s</span>}</div>
             </div>
           </div>
