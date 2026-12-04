@@ -57,7 +57,7 @@ export function StoreProvider({ children }) {
       return
     }
     save(state)
-    // Auto cloud backup: 8 s after the last change, if a sync code is set
+    // Auto-save to the account: 2 s after the last change
     const token = state.settings?.account?.token
     const code = state.settings?.syncCode
     if ((!token && !code) || !navigator.onLine) return
@@ -77,8 +77,11 @@ export function StoreProvider({ children }) {
         .catch((e) => {
           if (e?.message === 'signed_out') setState((s) => ({ ...s, settings: { ...s.settings, account: { ...s.settings.account, token: null, expired: true } } }))
         })
-    }, 8000)
-    return () => clearTimeout(id)
+    }, 2000)
+    // leaving the app (switching apps / locking the phone): save right away
+    const onHide = () => { if (document.visibilityState === 'hidden' && token) { clearTimeout(id); pushAccount(token, state).then(() => { lastPushed.current = fp }).catch(() => {}) } }
+    document.addEventListener('visibilitychange', onHide)
+    return () => { clearTimeout(id); document.removeEventListener('visibilitychange', onHide) }
   }, [state])
 
   const update = useCallback((fn) => setState((s) => ({ ...s, ...fn(s) })), [])

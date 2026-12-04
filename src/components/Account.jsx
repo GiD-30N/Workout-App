@@ -3,7 +3,6 @@ import { useStore } from '../lib/store'
 import { sendCode, verifyCode, pullAccount, pushAccount, hasProgress, authErrorText } from '../lib/sync'
 import { fmtDateTime } from '../lib/date'
 import Icon3D from './Icons3D'
-import { listPhotos, deletePhoto } from '../lib/photos'
 import { disablePush } from '../lib/push'
 
 // Email → 6-digit code → logged in. After login, the account's data and the
@@ -117,38 +116,21 @@ export function AuthScreen({ mode = 'new', onBack }) {
   )
 }
 
-// Back up, then remove everything from this phone
-async function clearPhone(replaceAll) {
-  try { for (const ph of await listPhotos()) await deletePhoto(ph.id) } catch { /* no photos */ }
-  try { await disablePush() } catch { /* not subscribed */ }
+// Log out: send the latest progress in the background, then clear this phone
+// (progress photos stay, labelled with the owner's email)
+function logOut(state, replaceAll) {
+  const token = state.settings?.account?.token
+  if (token) pushAccount(token, state).catch(() => {})
+  disablePush().catch(() => {})
   replaceAll({})
   window.scrollTo(0, 0)
 }
 
 // Account card content for Help
 export function AccountPanel() {
-  const { state, update, replaceAll } = useStore()
+  const { state, replaceAll } = useStore()
   const acc = state.settings?.account
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState('')
   const [confirm, setConfirm] = useState(false)
-  const [failed, setFailed] = useState(false)
-
-  const backup = async () => {
-    const at = await pushAccount(acc.token, state)
-    update((s) => ({ settings: { ...s.settings, lastSyncAt: at } }))
-  }
-  const logout = async (force) => {
-    setBusy(true); setMsg('')
-    try {
-      if (!force) await backup()
-      await clearPhone(replaceAll)
-    } catch {
-      setFailed(true)
-      setMsg('Couldn’t back up (no internet?). Try again, or log out anyway and lose changes since your last backup.')
-    } finally { setBusy(false) }
-  }
-
   if (!acc?.token) return null
   return (
     <div className="stack">
@@ -156,28 +138,20 @@ export function AccountPanel() {
         <Icon3D name="phone" size={46} />
         <div className="grow" style={{ minWidth: 0 }}>
           <div className="h3" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{acc.email}</div>
-          <div className="muted tiny">{state.settings?.lastSyncAt ? `Backed up ${fmtDateTime(state.settings.lastSyncAt)}` : 'Backing up…'} · saves automatically</div>
+          <div className="muted tiny">Your progress saves automatically.</div>
         </div>
       </div>
       {!confirm ? (
-        <div className="row">
-          <button className="btn block" disabled={busy} onClick={async () => {
-            setBusy(true); setMsg('')
-            try { await backup(); setMsg('Backed up.') } catch (e) { setMsg(e.message === 'signed_out' ? 'Please log in again.' : 'Couldn’t back up right now.') } finally { setBusy(false) }
-          }}>{busy ? 'Backing up…' : 'Back up now'}</button>
-          <button className="btn block" style={{ color: 'var(--orange)' }} onClick={() => { setConfirm(true); setMsg(''); setFailed(false) }}>Log out</button>
-        </div>
+        <button className="btn block" style={{ color: 'var(--orange)' }} onClick={() => setConfirm(true)}>Log out</button>
       ) : (
-        <div className="card tight stack">
-          <div className="small"><b>Log out of this phone?</b> Your progress is backed up to your account first, then removed from this phone. Progress photos are only stored on this phone and will be deleted.</div>
+        <div className="stack">
+          <div className="small"><b>Log out?</b> Log back in any time to pick up where you left off.</div>
           <div className="row">
-            <button className="btn primary block" disabled={busy} onClick={() => logout(false)}>{busy ? 'Backing up…' : 'Back up & log out'}</button>
-            <button className="btn ghost block" disabled={busy} onClick={() => setConfirm(false)}>Cancel</button>
+            <button className="btn primary block" onClick={() => logOut(state, replaceAll)}>Log out</button>
+            <button className="btn ghost block" onClick={() => setConfirm(false)}>Cancel</button>
           </div>
-          {failed && <button className="btn ghost sm" style={{ color: 'var(--orange)' }} disabled={busy} onClick={() => logout(true)}>Log out anyway</button>}
         </div>
       )}
-      {msg && <div className="small" style={{ color: failed ? 'var(--orange)' : 'var(--accent)' }}>{msg}</div>}
     </div>
   )
 }

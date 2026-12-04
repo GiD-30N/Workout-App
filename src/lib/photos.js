@@ -22,9 +22,17 @@ async function tx(mode, fn) {
   })
 }
 
-export const listPhotos = async () => {
-  const all = await tx('readonly', (s) => s.getAll())
-  return (all || []).sort((a, b) => new Date(a.at) - new Date(b.at))
+// Each photo is labelled with its owner's email, so several people can use
+// one phone: you only see your own photos, and they're still here after you
+// log out and back in. Photos from before accounts belong to whoever opens them first.
+export const listPhotos = async (owner) => {
+  const all = (await tx('readonly', (s) => s.getAll())) || []
+  const mine = []
+  for (const p of all) {
+    if (!p.owner && owner) { p.owner = owner; await tx('readwrite', (s) => s.put(p)) }
+    if (!owner || p.owner === owner) mine.push(p)
+  }
+  return mine.sort((a, b) => new Date(a.at) - new Date(b.at))
 }
 export const savePhoto = (photo) => tx('readwrite', (s) => s.put(photo))
 export const deletePhoto = (id) => tx('readwrite', (s) => s.delete(id))

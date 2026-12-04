@@ -29,7 +29,7 @@ export default function Photos() {
   const pending = useRef('front')
   const urls = useUrls(photos)
 
-  const reload = () => listPhotos().then(setPhotos).catch(() => setPhotos([]))
+  const reload = () => listPhotos(state.settings?.account?.email).then(setPhotos).catch(() => setPhotos([]))
   useEffect(() => { reload() }, [])
 
   const add = (p) => {
@@ -45,7 +45,7 @@ export default function Photos() {
     try {
       const blob = await shrinkImage(f)
       const at = new Date().toISOString()
-      await savePhoto({ id: at + Math.random().toString(36).slice(2, 6), at, pose: pending.current, week: state.startDate ? weekNumber(state.startDate) : null, blob })
+      await savePhoto({ id: at + Math.random().toString(36).slice(2, 6), owner: state.settings?.account?.email, at, pose: pending.current, week: state.startDate ? weekNumber(state.startDate) : null, blob })
       setPose(pending.current)
       await reload()
     } finally {
