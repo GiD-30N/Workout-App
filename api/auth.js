@@ -6,8 +6,9 @@
 //   POST { action: 'resend', email, purpose }        → new code ('verify' | 'reset')
 //   POST { action: 'forgot', email }                 → emails a reset code
 //   POST { action: 'reset',  email, code, password } → new password      { token, email }
-// Needs BREVO_API_KEY and MAIL_FROM (a sender address verified in Brevo).
+// Email: GMAIL_USER + GMAIL_APP_PASSWORD (sends through Google), or BREVO_API_KEY + MAIL_FROM.
 import crypto from 'node:crypto'
+import nodemailer from 'nodemailer'
 import { promisify } from 'node:util'
 import { redis, hasRedis, body, ipOf, signToken, hashId, allow } from './_lib.js'
 
@@ -47,23 +48,37 @@ async function sendEmail(to, code, purpose) {
     <div style="font-size:38px;font-weight:bold;letter-spacing:8px;color:#c6ff3d">${code}</div>
     <p style="font-size:13px;color:#8d99a8">It expires in 10 minutes. If you didn't ask for it, you can ignore this email.</p>
   </div>`
+  const subject = t.subject(code)
+  const text = `${t.line} ${code} (expires in 10 minutes)`
+  if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
+    const mailer = process.env.MAIL_TEST
+      ? nodemailer.createTransport({ jsonTransport: true })
+      : nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD.replace(/\s/g, '') } })
+    try {
+      return await mailer.sendMail({ from: { name: 'Athlete 12', address: process.env.GMAIL_USER }, to, subject, text, html })
+    } catch (e) {
+      console.error('gmail', e.code, e.responseCode, e.message)
+      throw new Error(`mail ${e.code || e.responseCode}`)
+    }
+  }
   const r = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: { 'api-key': process.env.BREVO_API_KEY, 'Content-Type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({
       sender: { email: (process.env.MAIL_FROM.match(/[^<\s]+@[^>\s]+/) || [process.env.MAIL_FROM])[0].trim(), name: 'Athlete 12' },
       to: [{ email: to }],
-      subject: t.subject(code),
+      subject,
       htmlContent: html,
-      textContent: `${t.line} ${code} (expires in 10 minutes)`,
+      textContent: text,
     }),
   })
-  if (!r.ok) throw new Error(`brevo ${r.status}`)
+  if (!r.ok) throw new Error(`mail brevo ${r.status}`)
 }
 
 // Creates and emails a code. Throws {status, error} on rate limits.
 async function issueCode(req, id, email, purpose) {
-  if (!process.env.BREVO_API_KEY || !process.env.MAIL_FROM) throw { status: 503, error: 'not_configured' }
+  const gmail = process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD
+  if (!gmail && !(process.env.BREVO_API_KEY && process.env.MAIL_FROM)) throw { status: 503, error: 'not_configured' }
   if (!(await allow(`send:${id}`, 1, 45))) throw { status: 429, error: 'wait' }
   if (!(await allow(`sendh:${id}`, 6, 3600)) || !(await allow(`ip:${ipOf(req)}`, 30, 3600))) throw { status: 429, error: 'too_many' }
   const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0')
@@ -151,6 +166,6 @@ export default async function handler(req, res) {
   } catch (e) {
     if (e?.status) return res.status(e.status).json({ error: e.error, left: e.left })
     console.error(e)
-    return res.status(502).json({ error: String(e?.message).startsWith('brevo') ? 'email_failed' : 'server_error' })
+    return res.status(502).json({ error: String(e?.message).startsWith('mail') ? 'email_failed' : 'server_error' })
   }
 }

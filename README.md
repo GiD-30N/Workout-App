@@ -72,19 +72,20 @@ api/
 
 Vercel → your project → **Storage** → **Create Database** → **Upstash for Redis** (free) → connect to this project → redeploy. The env vars `KV_REST_API_URL` / `KV_REST_API_TOKEN` are added automatically and `api/sync.js` picks them up.
 
-## Email login setup (one time)
+## Email setup (one time)
 
-Accounts use email + password. A 6-digit code is emailed through [Brevo](https://www.brevo.com) (free: 300 emails/day) to confirm the email at sign-up and to reset a forgotten password.
+Sign-up confirmation and password-reset codes are sent from a Gmail account through Google (free, ~500 emails/day).
 
-1. Brevo → **Senders, domains & dedicated IPs** → add and verify the email you want codes sent from.
-2. Brevo → **SMTP & API** → **API keys** → create a key.
-3. Vercel → project → **Settings → Environment Variables**:
-   - `BREVO_API_KEY` = the key
-   - `MAIL_FROM` = your verified sender address, e.g. `athlete12app@gmail.com`
-   - (optional) `AUTH_SECRET` = any long random text, used to sign login tokens
+1. On the Gmail account the app sends from (e.g. athlete12app@gmail.com): Google Account → Security → turn on **2-Step Verification**.
+2. Google Account → search **App passwords** → create one called `Athlete 12` → copy the 16-character password.
+3. Vercel → project → Settings → Environment Variables:
+   - `GMAIL_USER` = the Gmail address
+   - `GMAIL_APP_PASSWORD` = the 16-character app password
 4. Redeploy.
 
-How it works: `api/auth.js` stores users as `user:<id>` with a scrypt-hashed password; codes are hashed in Redis for 10 minutes (5 tries, rate-limited); login returns a signed token valid for 180 days. `api/sync.js` saves each account's data under `athlete12:user:<id>`.
+(Brevo still works as a fallback if `BREVO_API_KEY` + `MAIL_FROM` are set and the Gmail ones aren't.)
+
+Users are stored as `user:<id>` with a scrypt-hashed password; codes are hashed in Redis for 10 minutes (5 tries, rate-limited); login returns a signed token valid for 180 days. `api/sync.js` saves each account's data under `athlete12:user:<id>`.
 
 ## Reminder notifications setup (one time)
 
