@@ -24,7 +24,7 @@ export function Reminders() {
         else throw new Error('no api')
       })
       .catch(() => {
-        const blob = new Blob([buildIcs({ start, time: r.time, alert: r.alert })], { type: 'text/calendar' })
+        const blob = new Blob([buildIcs({ start, time: r.time, alert: r.alert, profile: state.profile })], { type: 'text/calendar' })
         const a = document.createElement('a')
         a.href = URL.createObjectURL(blob)
         a.download = 'athlete12.ics'
@@ -43,9 +43,9 @@ export function Reminders() {
   useEffect(() => {
     if (first.current) { first.current = false; return }
     if (!push.on) return
-    const t = setTimeout(() => updatePush({ time: r.time, startDate: state.startDate }).catch(() => {}), 800)
+    const t = setTimeout(() => updatePush({ time: r.time, startDate: state.startDate, profile: state.profile }).catch(() => {}), 800)
     return () => clearTimeout(t)
-  }, [r.time, state.startDate, push.on])
+  }, [r.time, state.startDate, push.on, state.profile?.days, state.profile?.level, String(state.profile?.trainDays)])
 
   const run = async (fn, ok) => {
     setBusy(true); setMsg('')
@@ -74,13 +74,13 @@ export function Reminders() {
       ) : push.on ? (
         <>
           <div className="row">
-            <button className="btn block" disabled={busy} onClick={() => run(() => testPush({ startDate: state.startDate }), 'Sent — it should arrive in a few seconds.')}>Send a test</button>
+            <button className="btn block" disabled={busy} onClick={() => run(() => testPush({ startDate: state.startDate, profile: state.profile }), 'Sent — it should arrive in a few seconds.')}>Send a test</button>
             <button className="btn ghost block" disabled={busy} onClick={() => run(async () => { await disablePush(); setPush({ on: false }) }, 'Notifications turned off.')}>Turn off</button>
           </div>
           <div className="muted tiny">On · training days at {r.time} (your phone’s time zone).</div>
         </>
       ) : (
-        <button className="btn primary block" disabled={busy} onClick={() => run(async () => { await enablePush({ time: r.time, startDate: state.startDate }); setPush({ on: true, since: new Date().toISOString() }) }, 'Done! You’ll get a notification at your training time.')}>{busy ? 'Turning on…' : 'Turn on notifications'}</button>
+        <button className="btn primary block" disabled={busy} onClick={() => run(async () => { await enablePush({ time: r.time, startDate: state.startDate, profile: state.profile }); setPush({ on: true, since: new Date().toISOString() }) }, 'Done! You’ll get a notification at your training time.')}>{busy ? 'Turning on…' : 'Turn on notifications'}</button>
       )}
       {msg && <div className="small" style={{ color: 'var(--accent)' }}>{msg}</div>}
 

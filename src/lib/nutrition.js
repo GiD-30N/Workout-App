@@ -18,7 +18,7 @@ export function currentWeight(state) {
 // Rest days are a little lower, mostly from carbs.
 export function targets(state, date = new Date()) {
   const { kg, known } = currentWeight(state)
-  const plan = dayPlan(state.startDate, date)
+  const plan = dayPlan(state.startDate, date, state.profile)
   const rest = plan.status === 'active' ? plan.sessionId === 'rest' : date.getDay() === 0
   const goal = goalOf(state.profile)
   const base = maintenance(state.profile, kg)

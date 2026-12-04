@@ -36,11 +36,12 @@ export function localNow(tz, now = new Date()) {
 export function messageFor(rec, local) {
   const date = new Date(local.y, local.m - 1, local.d, 12)
   if (!rec.startDate) return { title: 'Athlete 12', body: 'Time to train 💪 Open the app to start.' }
-  const plan = dayPlan(rec.startDate, date)
+  const plan = dayPlan(rec.startDate, date, rec.schedule || {})
   if (plan.status === 'upcoming') return plan.daysUntil === 1 ? { title: 'Athlete 12 starts tomorrow', body: 'Day 0 test first — about 25 minutes.' } : null
   if (plan.status !== 'active') return null
   if (plan.sessionId === 'rest') return null
   const s = SESSIONS[plan.sessionId]
   if (plan.sessionId === 'test') return { title: `Week ${plan.week} test day`, body: 'Retest day — see how far you’ve come.' }
+  if (plan.foundation) return { title: `Starter week ${plan.foundation}: ${s.title}`, body: 'Easy version today, about 30–40 min. Tap to start.' }
   return { title: `Week ${plan.week}: ${s.title} · ${s.subtitle}`, body: `${s.minutes} min · ${s.focus}. Tap to start.` }
 }

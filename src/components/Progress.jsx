@@ -39,7 +39,7 @@ export default function Progress({ unlocked = [] }) {
 
   const training = state.workouts.filter((w) => w.sessionId !== 'match')
   const totalSec = state.workouts.reduce((a, w) => a + (w.durationSec || 0), 0)
-  const plan = dayPlan(state.startDate)
+  const plan = dayPlan(state.startDate, new Date(), state.profile)
   const weights = [...state.weights].sort((a, b) => new Date(a.at) - new Date(b.at))
   const firstW = weights[0]?.kg
   const lastW = weights[weights.length - 1]?.kg
@@ -56,7 +56,7 @@ export default function Progress({ unlocked = [] }) {
     <div className="screen">
       <div className="screen-head">
         <div>
-          <div className="eyebrow">{plan.status === 'active' ? `Week ${plan.week} of ${TOTAL_WEEKS}` : 'Your record'}</div>
+          <div className="eyebrow">{plan.status === 'active' ? (plan.foundation ? `Starter week ${plan.foundation}` : `Week ${plan.week} of ${TOTAL_WEEKS}`) : 'Your record'}</div>
           <div className="h1">Progress</div>
         </div>
         {level && <span className="chip accent">{level}</span>}

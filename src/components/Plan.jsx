@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store'
-import { dayPlan, phaseOfWeek } from '../lib/programme'
-import { SESSIONS, WEEKS, PHASES, WEEKDAY_SESSION, WEEKDAY_NAMES } from '../data/sessions'
+import { dayPlan, phaseOfWeek, weekSessions, scheduleOf, FOUNDATION_WEEKS } from '../lib/programme'
+import { SESSIONS, WEEKS, PHASES, WEEKDAY_NAMES } from '../data/sessions'
 import { Icon } from './ui'
 import { SessionPreview } from './Today'
 
@@ -9,7 +9,9 @@ const ORDER = [1, 2, 3, 4, 5, 6, 0]
 
 export default function Plan() {
   const { state } = useStore()
-  const today = dayPlan(state.startDate)
+  const today = dayPlan(state.startDate, new Date(), state.profile)
+  const sch = scheduleOf(state.profile)
+  const week7 = weekSessions(state.profile)
   const curWeek = today.status === 'active' ? today.week : null
   const [phase, setPhase] = useState(curWeek ? phaseOfWeek(curWeek) : 1)
   const [preview, setPreview] = useState(null)
@@ -19,11 +21,17 @@ export default function Plan() {
     <div className="screen">
       <div className="screen-head">
         <div>
-          <div className="eyebrow">12 weeks · 3 phases</div>
+          <div className="eyebrow">{sch.days} days a week · {sch.foundationWeeks ? `${FOUNDATION_WEEKS} easy weeks + ` : ''}12 weeks</div>
           <div className="h1">Plan</div>
         </div>
       </div>
 
+      {sch.foundationWeeks > 0 && (
+        <div className="card tight" style={{ marginBottom: 12, borderColor: today.foundation ? 'var(--accent)' : undefined }}>
+          <div className="h3">First: {FOUNDATION_WEEKS} Starter weeks</div>
+          <div className="muted small">The same sessions in an easy form: at most 2 sets, one step easier, no jumping or sprinting yet. Learn the movements, then week 1 begins.</div>
+        </div>
+      )}
       <div className="seg" style={{ marginBottom: 12 }}>
         {[1, 2, 3].map((p) => (
           <button key={p} className={phase === p ? 'on' : ''} onClick={() => setPhase(p)}>Phase {p}</button>
@@ -36,7 +44,7 @@ export default function Plan() {
 
       <div className="stack">
         {ORDER.map((d) => {
-          const s = SESSIONS[WEEKDAY_SESSION[d]]
+          const s = SESSIONS[week7[d]]
           const isToday = today.status === 'active' && today.dow === d && today.phase === phase
           return (
             <button key={d} className="card tap tight" style={isToday ? { borderColor: 'var(--accent)' } : null} disabled={s.id === 'rest'} onClick={() => setPreview(s.id)}>

@@ -7,6 +7,8 @@ import Icon3D from './Icons3D'
 import { IPhoneTimerSetup } from './IPhoneTimer'
 import { Reminders } from './Cloud'
 import ProfileForm from './ProfileForm'
+import ScheduleForm from './ScheduleForm'
+import { scheduleOf } from '../lib/programme'
 import { AccountPanel } from './Account'
 
 export default function Help({ guideId, setGuideId, onReplay }) {
@@ -120,6 +122,18 @@ export default function Help({ guideId, setGuideId, onReplay }) {
         </div>
       </button>
       {sheet === 'profile' && <Sheet onClose={() => setSheet(null)}><div className="h2" style={{ marginBottom: 12 }}>Your profile</div><ProfileForm /><button className="btn primary block" style={{ marginTop: 14 }} onClick={() => setSheet(null)}>Done</button></Sheet>}
+
+      <button className="card tap" style={{ marginTop: 10 }} onClick={() => setSheet('schedule')}>
+        <div className="row">
+          <Icon3D name="calendar" size={42} />
+          <div className="grow">
+            <div className="h3">Training schedule</div>
+            <div className="muted small">{(() => { const sc = scheduleOf(state.profile); return `${sc.days} days a week · ${sc.trainDays.map((d) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]).join(', ')}` })()}</div>
+          </div>
+          <Icon name="chevron" size={18} />
+        </div>
+      </button>
+      {sheet === 'schedule' && <Sheet onClose={() => setSheet(null)}><div className="h2" style={{ marginBottom: 12 }}>Training schedule</div><ScheduleForm /><button className="btn primary block" style={{ marginTop: 14 }} disabled={(state.profile?.trainDays?.length ?? scheduleOf(state.profile).days) !== scheduleOf(state.profile).days} onClick={() => setSheet(null)}>Done</button></Sheet>}
 
       <div className="section-title"><span className="h2">Reminders & backup</span></div>
       <div className="stack">

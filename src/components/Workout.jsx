@@ -52,7 +52,7 @@ export default function Workout({ onOpenLib, onExit }) {
 
   if (!active) return null
   const isTest = active.sessionId === 'test'
-  const plan = isTest ? null : buildSession(active.sessionId, active.week, state.levels, state.profile)
+  const plan = isTest ? null : buildSession(active.sessionId, active.week, state.levels, state.profile, { foundation: active.foundation })
   const elapsed = (Date.now() - new Date(active.startedAt)) / 1000
   const done = active.done || {}
   const guided = active.view !== 'list'
@@ -114,6 +114,7 @@ export default function Workout({ onOpenLib, onExit }) {
       point: active.point || null,
       title,
       week: active.week,
+      foundation: active.foundation || null,
       phase: plan?.phase ?? null,
       startedAt: active.startedAt,
       endedAt,
@@ -128,7 +129,7 @@ export default function Workout({ onOpenLib, onExit }) {
     const perf = {}
     if (plan) {
       plan.exercises.forEach((ex, ei) => {
-        if (!ex.ladder) return
+        if (!ex.ladder || ex.foundation) return // foundation reps don't move your levels
         const keys = Array.from({ length: ex.sets }, (_, si) => `${ei}-${si}`)
         perf[ex.ladder] = {
           idx: ex.level, sets: ex.sets, min: ex.min, max: ex.max, hold: !!ex.hold,

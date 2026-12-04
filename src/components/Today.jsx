@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store'
-import { dayPlan, buildSession, testPointForWeek, workoutsInWeek, TOTAL_WEEKS } from '../lib/programme'
-import { SESSIONS, WEEKDAY_SESSION, PHASES } from '../data/sessions'
+import { dayPlan, buildSession, testPointForWeek, workoutsInWeek, TOTAL_WEEKS, weekSessions, scheduleOf, FOUNDATION_WEEKS } from '../lib/programme'
+import { SESSIONS, PHASES } from '../data/sessions'
 import { TEST_POINTS } from '../data/tests'
 import { fmtDate, fmtDuration, mondayOf } from '../lib/date'
 import { unlockAudio } from '../lib/sound'
@@ -20,13 +20,14 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
   useTick(30000)
 
   const now = new Date()
-  const plan = dayPlan(state.startDate, now)
+  const plan = dayPlan(state.startDate, now, state.profile)
+  const found = plan.status === 'active' ? plan.foundation : null
   const active = state.active
 
   const start = (sessionId, extra = {}) => {
     unlockAudio()
     const week = plan.status === 'active' ? plan.week : 1
-    update(() => ({ active: { sessionId, week, startedAt: new Date().toISOString(), done: {}, checks: {}, ...extra } }))
+    update(() => ({ active: { sessionId, week, foundation: found || null, startedAt: new Date().toISOString(), done: {}, checks: {}, ...extra } }))
     onStartWorkout()
   }
 
@@ -59,7 +60,7 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
           <div className="eyebrow">{state.profile?.name ? `${now.getHours() < 12 ? 'Morning' : now.getHours() < 17 ? 'Afternoon' : 'Evening'}, ${state.profile.name} · ` : ''}{fmtDate(now.toISOString(), { weekday: 'long', day: 'numeric', month: 'long' })}</div>
           <div className="h1">Today</div>
         </div>
-        {plan.status === 'active' && <span className="chip accent">Week {plan.week}/{TOTAL_WEEKS}</span>}
+        {plan.status === 'active' && <span className="chip accent">{found ? `Starter ${found}/${FOUNDATION_WEEKS}` : `Week ${plan.week}/${TOTAL_WEEKS}`}</span>}
       </div>
 
       {active && (
@@ -115,10 +116,10 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
             </div>
           )
         }
-        const s = buildSession(sid, plan.week, state.levels, state.profile)
+        const s = buildSession(sid, plan.week, state.levels, state.profile, { foundation: found })
         return (
           <div className="hero">
-            <div className="eyebrow">Week {plan.week} · Phase {plan.phase} — {PHASES[plan.phase].name}</div>
+            <div className="eyebrow">{found ? `Starter week ${found} of ${FOUNDATION_WEEKS} · easy start` : `Week ${plan.week} · Phase ${plan.phase} — ${PHASES[plan.phase].name}`}</div>
             <div className="big">{s.title}</div>
             <div className="sub">{s.subtitle}</div>
             <p className="muted small" style={{ margin: '8px 0 14px' }}>
@@ -146,10 +147,8 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
           <div className="section-title"><span className="h2">This week</span><span className="muted small">{plan.info.rir}</span></div>
           <div className="weekstrip">
             {DOW_ORDER.map((d) => {
-              let sid = WEEKDAY_SESSION[d]
-              if (plan.info.test && d === 6) sid = 'test'
-              if (plan.info.test && d === 5) sid = 'rest'
-              const label = sid === 'test' ? 'Test' : SESSIONS[sid].title.replace('Upper ', 'Up ').replace('Lower ', 'Lo ')
+              const sid = weekSessions(state.profile, plan.info)[d]
+              const label = sid === 'test' ? 'Test' : SESSIONS[sid].title.replace('Upper ', 'Up ').replace('Lower ', 'Lo ').replace('Full body ', 'Full ')
               return (
                 <div key={d} className={`wday ${d === now.getDay() ? 'today' : ''} ${weekDone.has(d) ? 'done' : ''}`}>
                   <div className="d">{SHORT[d]}</div>
@@ -159,11 +158,11 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
             })}
           </div>
           <div className="card tight small" style={{ marginTop: 10 }}>
-            <span className="accent" style={{ fontWeight: 700 }}>Week {plan.week}: </span>{plan.info.note}
+            <span className="accent" style={{ fontWeight: 700 }}>{found ? 'Starter week' : `Week ${plan.week}`}: </span>{plan.info.note}
           </div>
           <div className="row" style={{ marginTop: 10 }}>
-            <div className="progress grow"><i style={{ width: `${(plan.week / TOTAL_WEEKS) * 100}%` }} /></div>
-            <span className="muted tiny">{workoutsInWeek(state.workouts, state.startDate, plan.week).filter((w) => w.sessionId !== 'match').length} {"session"}{workoutsInWeek(state.workouts, state.startDate, plan.week).filter((w) => w.sessionId !== "match").length === 1 ? "" : "s"} this week</span>
+            <div className="progress grow"><i style={{ width: `${(plan.rawWeek / (TOTAL_WEEKS + plan.schedule.foundationWeeks)) * 100}%` }} /></div>
+            <span className="muted tiny">{workoutsInWeek(state.workouts, state.startDate, plan.rawWeek).filter((w) => w.sessionId !== 'match').length} of {plan.schedule.days} sessions this week</span>
           </div>
         </>
       )}
@@ -205,14 +204,14 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
         </>
       )}
 
-      {preview && <SessionPreview sessionId={preview} week={plan.week || 1} onClose={() => setPreview(null)} />}
+      {preview && <SessionPreview sessionId={preview} week={plan.week || 1} foundation={found} onClose={() => setPreview(null)} />}
 
       {swap && (
         <Sheet onClose={() => setSwap(false)}>
           <div className="h2" style={{ marginBottom: 6 }}>Choose a session</div>
           <p className="muted small">Never train legs the day before a match.</p>
           <div className="stack">
-            {['lowerA', 'upperA', 'athletic', 'upperB', 'lowerB', 'engine'].map((id) => (
+            {scheduleOf(state.profile).sessions.map((id) => (
               <button key={id} className="card tap tight" onClick={() => { setSwap(false); start(id) }}>
                 <div className="row between">
                   <div><div className="h3">{SESSIONS[id].title} · {SESSIONS[id].subtitle}</div><div className="muted tiny">{SESSIONS[id].focus}</div></div>
@@ -237,9 +236,9 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
   )
 }
 
-export function SessionPreview({ sessionId, week, onClose }) {
+export function SessionPreview({ sessionId, week, foundation, onClose }) {
   const { state } = useStore()
-  const s = buildSession(sessionId, week, state.levels, state.profile)
+  const s = buildSession(sessionId, week, state.levels, state.profile, { foundation })
   return (
     <Sheet onClose={onClose}>
       <div className="eyebrow">Week {week} · Phase {s.phase}</div>

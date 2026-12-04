@@ -216,6 +216,10 @@ export const GLUTE_PLAN = {
   upperB: [{ after: 'superman', add: G.donkey }],
   lowerB: [{ after: 'copenhagen', add: G.sideLeg }],
   engine: [{ after: 'mobility', add: G.flex }],
+  fullA: [{ after: 'splitSquat', add: G.sideLeg }],
+  fullB: [{ after: 'bridge', add: G.frog }],
+  fullB4: [{ after: 'bridge', add: G.frog }],
+  fullC: [{ after: 'nordic', add: G.donkey }],
 }
 export const GLUTE_COOLDOWN = [
   { text: 'Pigeon stretch', cue: 'Front shin across, back leg long, sink your hips. 40 s per side — switch at halfway.', secs: 80 },
@@ -236,3 +240,39 @@ export const gluteSessionExercises = (sessionId, list) => {
   }
   return out
 }
+
+// ---------- Shorter weeks ----------
+// 3 days: three full-body sessions (legs + upper body + core each time, so every
+// muscle is trained about twice a week). 4 days: upper/lower split + one athletic
+// day. 5–6 days: the original split. Exercises are reused from the sessions above.
+const pick = (sid, i) => SESSIONS[sid].exercises[i]
+const fullSession = (id, title, subtitle, focus, minutes, list, pelvic = 'full') => {
+  SESSIONS[id] = { id, title, subtitle, focus, tag: 'Build', minutes, pelvic, exercises: list }
+}
+fullSession('fullA', 'Full body A', 'Legs · Push · Core', 'Quads, glutes, chest, shoulders, triceps, core', '50–60', [
+  pick('lowerA', 0), pick('upperA', 0), pick('upperB', 0), pick('lowerA', 1), pick('upperA', 5), pick('lowerA', 6),
+])
+fullSession('fullB', 'Full body B', 'Hips · Pull · Core', 'Glutes, hamstrings, back, biceps, core', '50–60', [
+  pick('lowerB', 0), pick('upperA', 3), pick('upperB', 1), pick('lowerB', 3), pick('lowerB', 2), pick('upperB', 6), pick('upperB', 7),
+])
+fullSession('fullC', 'Full body C', 'Athletic · Power · Engine', 'Speed, jumps, push, pull, hamstrings, stamina', '55–65', [
+  pick('athletic', 0), pick('athletic', 2), pick('athletic', 5), pick('upperA', 4), pick('lowerB', 1), pick('upperA', 6), pick('athletic', 7),
+], null)
+fullSession('fullB4', 'Full body B', 'Hips · Pull · Core', 'Glutes, hamstrings, back, biceps, core', '50–60', [
+  pick('lowerB', 0), pick('lowerB', 1), pick('upperB', 0), pick('upperB', 1), pick('lowerB', 3), pick('upperB', 5), pick('upperB', 6), pick('upperB', 7),
+])
+
+// Session order for each number of training days (spread over the days the user picks)
+export const SPLITS = {
+  3: ['fullA', 'fullB', 'fullC'],
+  4: ['lowerA', 'upperA', 'athletic', 'fullB4'],
+  5: ['lowerA', 'upperA', 'athletic', 'upperB', 'lowerB'],
+  6: ['lowerA', 'upperA', 'athletic', 'upperB', 'lowerB', 'engine'],
+}
+// Suggested days if the user hasn't picked (JS getDay: 0 = Sunday)
+export const DEFAULT_DAYS = { 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6] }
+export const LEVELS = [
+  { id: 'new', label: 'New to training', desc: 'Little or no regular exercise lately', days: 3 },
+  { id: 'some', label: 'Some experience', desc: 'I train now and then, or used to', days: 4 },
+  { id: 'fit', label: 'Already fit', desc: 'I train most weeks', days: 5 },
+]

@@ -24,20 +24,22 @@ async function currentSub() {
 }
 
 // Must be called straight from a tap (iPhone requires it)
-export async function enablePush({ time, startDate }) {
+const schedOf = (p = {}) => ({ days: p.days, trainDays: p.trainDays, level: p.level })
+
+export async function enablePush({ time, startDate, profile }) {
   const perm = await Notification.requestPermission()
   if (perm !== 'granted') throw new Error(perm === 'denied' ? 'denied' : 'dismissed')
   const { publicKey } = await api({ action: 'key' })
   const reg = await navigator.serviceWorker.ready
   let sub = await reg.pushManager.getSubscription()
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) })
-  await api({ action: 'subscribe', subscription: sub.toJSON(), time, tz: tz(), startDate })
+  await api({ action: 'subscribe', subscription: sub.toJSON(), time, tz: tz(), startDate, schedule: schedOf(profile) })
 }
 
-export async function updatePush({ time, startDate }) {
+export async function updatePush({ time, startDate, profile }) {
   const sub = await currentSub()
   if (!sub) throw new Error('no_subscription')
-  await api({ action: 'subscribe', subscription: sub.toJSON(), time, tz: tz(), startDate })
+  await api({ action: 'subscribe', subscription: sub.toJSON(), time, tz: tz(), startDate, schedule: schedOf(profile) })
 }
 
 export async function disablePush() {
@@ -47,10 +49,10 @@ export async function disablePush() {
   await sub.unsubscribe()
 }
 
-export async function testPush({ startDate }) {
+export async function testPush({ startDate, profile }) {
   const sub = await currentSub()
   if (!sub) throw new Error('no_subscription')
-  await api({ action: 'test', subscription: sub.toJSON(), tz: tz(), startDate })
+  await api({ action: 'test', subscription: sub.toJSON(), tz: tz(), startDate, schedule: schedOf(profile) })
 }
 
 // Tell the server today's workout is done, so today's reminder is skipped

@@ -2,6 +2,12 @@
 import { hasRedis, redis, body, hashId, allow, ipOf } from './_lib.js'
 import { vapid, send, messageFor, localNow } from './_push.js'
 
+const cleanSchedule = (s = {}) => ({
+  days: [3, 4, 5, 6].includes(s?.days) ? s.days : undefined,
+  trainDays: Array.isArray(s?.trainDays) ? s.trainDays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).slice(0, 7) : undefined,
+  level: ['new', 'some', 'fit'].includes(s?.level) ? s.level : undefined,
+})
+
 export default async function handler(req, res) {
   if (!hasRedis()) return res.status(503).json({ error: 'not_configured' })
   if (req.method !== 'POST') return res.status(405).end()
@@ -22,7 +28,7 @@ export default async function handler(req, res) {
       if (!(await allow(`rl:push:${ipOf(req)}`, 30, 3600))) return res.status(429).json({ error: 'too_many' })
       const time = /^\d{1,2}:\d{2}$/.test(b.time || '') ? b.time : '06:30'
       const old = JSON.parse((await redis(['HGET', 'push:subs', id])) || '{}')
-      const rec = { sub, time, tz: String(b.tz || 'Africa/Lagos').slice(0, 60), startDate: /^\d{4}-\d{2}-\d{2}$/.test(b.startDate || '') ? b.startDate : null, lastSent: old.lastSent || null, doneDay: old.doneDay || null }
+      const rec = { sub, time, tz: String(b.tz || 'Africa/Lagos').slice(0, 60), startDate: /^\d{4}-\d{2}-\d{2}$/.test(b.startDate || '') ? b.startDate : null, lastSent: old.lastSent || null, doneDay: old.doneDay || null, schedule: cleanSchedule(b.schedule) }
       await redis(['HSET', 'push:subs', id, JSON.stringify(rec)])
       return res.json({ ok: true })
     }
@@ -34,7 +40,7 @@ export default async function handler(req, res) {
     }
     if (b.action === 'test') {
       if (!(await allow(`rl:pushtest:${id}`, 5, 600))) return res.status(429).json({ error: 'too_many' })
-      const msg = messageFor({ startDate: b.startDate }, localNow(b.tz)) || { title: 'Athlete 12', body: 'Rest day today — reminders are working ✅' }
+      const msg = messageFor({ startDate: b.startDate, schedule: cleanSchedule(b.schedule) }, localNow(b.tz)) || { title: 'Athlete 12', body: 'Rest day today — reminders are working ✅' }
       await send(sub, { ...msg, url: '/' })
       return res.json({ ok: true })
     }

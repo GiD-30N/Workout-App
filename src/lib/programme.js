@@ -1,4 +1,4 @@
-import { SESSIONS, WEEKDAY_SESSION, WEEKS, COOLDOWN, GLUTE_COOLDOWN, gluteSessionExercises } from '../data/sessions.js'
+import { SESSIONS, WEEKS, COOLDOWN, GLUTE_COOLDOWN, gluteSessionExercises, SPLITS, DEFAULT_DAYS } from '../data/sessions.js'
 import { weekNumber, daysUntil } from './date.js'
 import { LADDERS } from '../data/ladders.js'
 
@@ -12,24 +12,47 @@ export function phaseOfWeek(week) {
 
 export const testPointForWeek = (week) => ({ 4: 'w4', 8: 'w8', 12: 'w12' })[week] || null
 
+// ---------- the user's schedule ----------
+// profile.days: 3–6 training days a week · profile.trainDays: which weekdays (0 = Sun)
+// profile.level: 'new' gets 2 easy Foundation weeks before week 1
+export const FOUNDATION_WEEKS = 2
+const monFirst = (d) => (d === 0 ? 7 : d)
+export function scheduleOf(profile = {}) {
+  const days = [3, 4, 5, 6].includes(profile.days) ? profile.days : 6
+  let trainDays = Array.isArray(profile.trainDays) && profile.trainDays.length === days ? [...profile.trainDays] : DEFAULT_DAYS[days]
+  trainDays = trainDays.sort((x, y) => monFirst(x) - monFirst(y))
+  return { days, trainDays, sessions: SPLITS[days], foundationWeeks: profile.level === 'new' ? FOUNDATION_WEEKS : 0 }
+}
+export const totalWeeks = (profile) => TOTAL_WEEKS + scheduleOf(profile).foundationWeeks
+
+// Session for each weekday (index 0 = Sunday) in a given programme week
+export function weekSessions(profile, info) {
+  const sch = scheduleOf(profile)
+  const out = Array(7).fill('rest')
+  sch.trainDays.forEach((d, i) => { out[d] = sch.sessions[i] })
+  // test weeks: the last training day becomes test day
+  if (info?.test) out[sch.trainDays[sch.trainDays.length - 1]] = 'test'
+  return out
+}
+
 // What should happen on a given date?
-export function dayPlan(startDate, date = new Date()) {
+export function dayPlan(startDate, date = new Date(), profile = {}) {
   if (!startDate) return { status: 'unset' }
   const until = daysUntil(startDate, date)
   if (until > 0) return { status: 'upcoming', daysUntil: until }
-  const week = weekNumber(startDate, date)
-  if (week > TOTAL_WEEKS) return { status: 'complete', week }
+  const sch = scheduleOf(profile)
+  const rawWeek = weekNumber(startDate, date)
+  const foundation = rawWeek <= sch.foundationWeeks ? rawWeek : null
+  const week = foundation ? 1 : rawWeek - sch.foundationWeeks
+  if (week > TOTAL_WEEKS) return { status: 'complete', week, rawWeek }
   const phase = phaseOfWeek(week)
-  const info = WEEKS[week - 1]
+  const info = foundation
+    ? { week: 1, phase: 1, foundation, note: foundation === 1 ? 'learn each movement with easy versions. Stop with 3–4 reps left in the tank.' : 'Same easy versions, a little smoother and steadier. Week 1 starts next week.', rir: 'RIR 3–4' }
+    : WEEKS[week - 1]
   const dow = date.getDay()
-  let sessionId = WEEKDAY_SESSION[dow]
-  let note = null
-  if (info.test && dow === 5) {
-    sessionId = 'rest'
-    note = 'Test week: Friday is rest so you’re fresh for tomorrow’s tests.'
-  }
-  if (info.test && dow === 6) sessionId = 'test'
-  return { status: 'active', week, phase, info, dow, sessionId, note }
+  const sessionId = weekSessions(profile, info)[dow]
+  const note = sessionId === 'test' ? 'Test day: retest instead of training, so you can see your progress.' : null
+  return { status: 'active', week, rawWeek, foundation, phase, info, dow, sessionId, note, schedule: sch }
 }
 
 // Build the exact exercise list for a session in a given week
@@ -39,20 +62,26 @@ const extraOf = (dose = '') => { const m = dose.match(/,\s*(.+)$/); return m ? `
 // Build the exact exercise list for a session in a given week.
 // `levels` (from state.levels) picks each core movement's personal variation.
 // Glute focus: on by default for women, anyone can switch it in their profile
-const GLUTE_PLAN_IDS = { lowerA: 1, upperA: 1, upperB: 1, lowerB: 1, engine: 1 }
+const GLUTE_PLAN_IDS = { lowerA: 1, upperA: 1, upperB: 1, lowerB: 1, engine: 1, fullA: 1, fullB: 1, fullB4: 1, fullC: 1 }
 export const gluteFocus = (profile = {}) => profile.glutes ?? profile.sex === 'female'
 export const cooldownFor = (profile) => (gluteFocus(profile) ? [...COOLDOWN.slice(0, -1), ...GLUTE_COOLDOWN, COOLDOWN[COOLDOWN.length - 1]] : COOLDOWN)
 
-export function buildSession(sessionId, week, levels = {}, profile = {}) {
+// Foundation weeks (beginners): at most 2 sets, one step easier, no jumping or sprinting yet
+const FOUNDATION_SKIP = new Set(['nordic', 'pogo', 'jumps', 'lateralBound', 'sprint', 'shuttle'])
+
+export function buildSession(sessionId, week, levels = {}, profile = {}, opts = {}) {
   const s = SESSIONS[sessionId]
   if (!s) return null
   const phase = phaseOfWeek(week)
   const p = phase - 1
   const info = WEEKS[week - 1]
-  const lighter = info?.test // Mon–Thu of test weeks use 2/3 of the sets
-  const source = gluteFocus(profile) ? gluteSessionExercises(sessionId, s.exercises) : s.exercises
+  const found = !!opts.foundation
+  const lighter = !found && info?.test // test weeks use 2/3 of the sets
+  let source = gluteFocus(profile) ? gluteSessionExercises(sessionId, s.exercises) : s.exercises
+  if (found) source = source.filter((e) => !FOUNDATION_SKIP.has(e.lib))
   const exercises = source.map((e) => {
     let sets = e.sets[p]
+    if (found) sets = Math.min(sets, 2)
     if (lighter && sets > 1) sets = Math.max(1, Math.ceil((sets * 2) / 3))
     let interval = e.interval ? { ...e.interval[p] } : null
     if (interval && sessionId === 'athletic') {
@@ -60,18 +89,22 @@ export function buildSession(sessionId, week, levels = {}, profile = {}) {
       if (week === 9) interval.sets = 1 // repeated sprints start as 1 set
       if (lighter) interval.rounds = Math.max(1, Math.ceil((interval.rounds * 2) / 3))
     }
+    if (interval && found) {
+      interval.rounds = Math.min(interval.rounds, 5)
+      interval.sets = 1
+    }
     const lighterNote = lighter && e.sets[p] > 1 ? ` → ${sets} sets this week` : ''
     if (e.ladder) {
       const L = LADDERS[e.ladder]
       const lv = levels[e.ladder] || { idx: L.fallback, by: 'default', note: 'Standard start — log your Day 0 test to personalise this' }
-      const idx = Math.max(0, Math.min(L.steps.length - 1, lv.idx))
+      const idx = Math.max(0, Math.min(L.steps.length - 1, lv.idx - (found ? 1 : 0)))
       const st = L.steps[idx]
       const per = st.per ? `/${st.per}` : ''
       const hold = st.hold ? st.hold[p] : 0
       const extra = hold ? '' : extraOf(e.dose[p]).replace(/,\s*tempo 3-1-1/, st.name.includes('tempo') ? '' : ', tempo 3-1-1')
       const dose = hold ? `${e.sets[p]} × ${hold} s${per}` : `${e.sets[p]} × ${st.reps[0]}–${st.reps[1]}${per}${extra}`
       return {
-        lib: e.lib, type: e.type, name: st.name, dose: dose + lighterNote, sets, rest: e.rest[p], hold, interval: null,
+        lib: e.lib, type: e.type, name: st.name, dose: (found ? dose.replace(/^\d+ ×/, `${sets} ×`) : dose) + lighterNote, sets, rest: e.rest[p], hold, interval: null, foundation: found,
         ladder: e.ladder, level: idx, levels: L.steps.length, min: st.reps?.[0] ?? 0, max: st.reps?.[1] ?? 0, why: lv.note, by: lv.by,
       }
     }
@@ -79,14 +112,14 @@ export function buildSession(sessionId, week, levels = {}, profile = {}) {
       lib: e.lib,
       type: e.type,
       name: e.names[p],
-      dose: e.dose[p] + lighterNote,
+      dose: (found ? e.dose[p].replace(/^\d+ ×/, `${sets} ×`) : e.dose[p]) + lighterNote,
       sets,
       rest: e.rest[p],
       hold: e.hold ? e.hold[p] : 0,
       interval,
     }
   })
-  return { ...s, phase, week, exercises, lighter, cooldown: cooldownFor(profile), glutes: gluteFocus(profile) && !!GLUTE_PLAN_IDS[sessionId] }
+  return { ...s, phase, week, exercises, lighter, foundation: found, minutes: found ? '30–40' : s.minutes, cooldown: cooldownFor(profile), glutes: gluteFocus(profile) && !!GLUTE_PLAN_IDS[sessionId] }
 }
 
 export function workoutsInWeek(workouts, startDate, week) {

@@ -4,16 +4,8 @@ import { nextMonday, ymd, parseYmd, fmtDate } from '../lib/date'
 import { Icon } from './ui'
 import Icon3D from './Icons3D'
 import ProfileForm from './ProfileForm'
+import ScheduleForm from './ScheduleForm'
 
-const WEEK = [
-  ['Mon', 'Lower A', 'Strength'],
-  ['Tue', 'Upper A', 'Push'],
-  ['Wed', 'Athletic', 'Speed & power'],
-  ['Thu', 'Upper B', 'Pull & arms'],
-  ['Fri', 'Lower B', 'Posterior chain'],
-  ['Sat', 'Engine', 'Run & mobility'],
-  ['Sun', 'Rest', 'Recover'],
-]
 
 function Feature({ ic, title, children }) {
   return (
@@ -67,17 +59,9 @@ export default function Onboarding({ onDone, replay = false }) {
     </>,
     <>
       <div className="eyebrow">Your week</div>
-      <div className="display" style={{ fontSize: 44 }}>6 days on, 1 off</div>
-      <div className="list card" style={{ padding: '4px 16px' }}>
-        {WEEK.map(([d, t, s]) => (
-          <div className="li" key={d}>
-            <span className="muted small" style={{ width: 34 }}>{d}</span>
-            <span className="h3 grow">{t}</span>
-            <span className="muted small">{s}</span>
-          </div>
-        ))}
-      </div>
-      <p className="muted small" style={{ marginTop: 12 }}>Weeks 1–4 Foundation → 5–8 Build → 9–12 Power. Weeks 4, 8 and 12 are lighter and end with a Saturday test.</p>
+      <div className="display" style={{ fontSize: 44 }}>Plan your week</div>
+      <p className="muted small">Pick what fits your life — you can change it any time in Help. Weeks 1–4 Foundation → 5–8 Build → 9–12 Power, with a retest at the end of weeks 4, 8 and 12.</p>
+      <ScheduleForm />
     </>,
     <>
       <div className="eyebrow">Every morning</div>

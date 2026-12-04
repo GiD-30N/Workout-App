@@ -32,7 +32,7 @@ export default function App() {
   const [toast, setToast] = useState(null)
 
   // Personal levels follow the Day 0 test, and step up each phase if no reps were logged
-  const phaseNow = (() => { const d = dayPlan(state.startDate); return d.status === 'active' ? d.phase : 1 })()
+  const phaseNow = (() => { const d = dayPlan(state.startDate, new Date(), state.profile); return d.status === 'active' ? d.phase : 1 })()
   useEffect(() => {
     const next = syncLevels(state.levels, state.tests, phaseNow, state.workouts)
     if (next !== state.levels) update(() => ({ levels: next }))
