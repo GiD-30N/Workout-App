@@ -17,6 +17,7 @@ import { targets } from './lib/nutrition'
 import { syncLevels } from './lib/levels'
 import { dayPlan } from './lib/programme'
 import { markDoneToday } from './lib/push'
+import { useBackgroundTimerAlert } from './lib/device'
 import { ymd } from './lib/date'
 
 const TABS = [
@@ -61,6 +62,9 @@ export default function App() {
   const [authMode, setAuthMode] = useState(null)
 
   useEffect(() => { window.scrollTo(0, 0) }, [tab, inWorkout, guideId])
+
+  // Android: notify when a rest/hold timer ends while the app is in the background
+  useBackgroundTimerAlert(state.active?.timer)
 
   // finished a workout today → skip today's reminder notification
   const lastWorkout = state.workouts[state.workouts.length - 1]

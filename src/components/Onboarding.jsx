@@ -5,6 +5,7 @@ import { Icon, HelpHeading } from './ui'
 import Icon3D from './Icons3D'
 import ProfileForm from './ProfileForm'
 import ScheduleForm from './ScheduleForm'
+import { isIOS } from '../lib/device'
 
 
 function Feature({ ic, title, children }) {
@@ -56,7 +57,7 @@ export default function Onboarding({ onDone, replay = false }) {
     </>,
     <>
       <HelpHeading eyebrow={replay ? 'Start date' : 'Step 3 of 3'} title="When do you start?" style={big}
-        help={<>Before your first week, do the <b>Day 0 fitness test</b> from Today (push-ups, squats, plank, a run and a few more). Your results pick the right version of every exercise for you.<br /><br />Tip: in Safari tap <b>Share → Add to Home Screen</b> so it opens like an app.</>} />
+        help={<>Before your first week, do the <b>Day 0 fitness test</b> from Today (push-ups, squats, plank, a run and a few more). Your results pick the right version of every exercise for you.<br /><br />Tip: {isIOS() ? <>in Safari tap <b>Share → Add to Home Screen</b></> : <>in Chrome tap <b>⋮ → Install app</b></>} so it opens like an app.</>} />
       <div className="stack">
         {state.startDate && (
           <button className={`option ${choice === 'keep' ? 'on' : ''}`} onClick={() => setChoice('keep')}>

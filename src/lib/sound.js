@@ -26,5 +26,6 @@ export function beep(times = 1, freq = 880) {
     o.start(t)
     o.stop(t + 0.2)
   }
-  if (navigator.vibrate) navigator.vibrate(times > 1 ? [150, 80, 150] : 150)
+  // Android can vibrate (iPhone can't from a website): long buzz when a timer ends
+  if (navigator.vibrate) navigator.vibrate(times > 1 ? [450, 150, 450, 150, 700] : 200)
 }

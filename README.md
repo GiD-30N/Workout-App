@@ -105,6 +105,10 @@ Also sends a short recap on Sunday evenings (from 18:00 local) with sessions don
 
 Files: `api/push.js` (key, subscribe, unsubscribe, test, done), `api/cron.js` (sends due reminders), `api/_push.js` (message for the day), `public/push-sw.js` (shows the notification), `src/lib/push.js` (client).
 
+## Android
+
+The app detects the phone. Android users get Chrome install steps (plus a one-tap **Install app** button when Chrome offers it), no iPhone-Shortcut timer section, a long vibration when timers end, and a notification if a rest/hold timer ends while the app is in the background (`useBackgroundTimerAlert` in `src/lib/device.js`, after the user taps **Allow timer alerts** in Help).
+
 ## Data
 
 Everything is saved in the browser's `localStorage` under the key `athlete12:v1`. Use **Help → Back up data** to export a JSON file, and **Restore** to import it on a new phone.

@@ -8,6 +8,8 @@ import { IPhoneTimerSetup } from './IPhoneTimer'
 import { Reminders } from './Cloud'
 import ProfileForm from './ProfileForm'
 import ScheduleForm from './ScheduleForm'
+import { InstallCard, AndroidTimerAlerts } from './Install'
+import { isIOS, isAndroid } from '../lib/device'
 import { FeedbackForm } from './Owner'
 import { scheduleOf } from '../lib/programme'
 import { AccountPanel } from './Account'
@@ -97,6 +99,13 @@ export default function Help({ guideId, setGuideId, onReplay }) {
       <div className="section-title"><span className="h2">Account</span></div>
       <div className="card"><AccountPanel /></div>
 
+      {isAndroid() && (
+        <>
+          <div className="section-title"><span className="h2">Timer alerts</span></div>
+          <AndroidTimerAlerts />
+        </>
+      )}
+      {isIOS() && <>
       <div className="section-title"><span className="h2">iPhone lock-screen timer</span></div>
       <button className="card tap" onClick={() => setSetup(true)}>
         <div className="row">
@@ -109,6 +118,7 @@ export default function Help({ guideId, setGuideId, onReplay }) {
         </div>
       </button>
       {setup && <Sheet onClose={() => setSetup(false)}><IPhoneTimerSetup /></Sheet>}
+      </>}
 
 
       <div className="section-title"><span className="h2">Your profile</span></div>
@@ -180,10 +190,8 @@ export default function Help({ guideId, setGuideId, onReplay }) {
       </button>
       {sheet === 'feedback' && <Sheet onClose={() => setSheet(null)}><div className="h2" style={{ marginBottom: 12 }}>Send feedback</div><FeedbackForm /></Sheet>}
 
-      <div className="section-title"><span className="h2">Install on iPhone</span></div>
-      <div className="card small">
-        Open the site in <b>Safari</b> → tap <b>Share</b> → <b>Add to Home Screen</b> → <b>Add</b>. It opens full-screen and works offline.
-      </div>
+      <div className="section-title"><span className="h2">Install the app</span></div>
+      <InstallCard />
       <p className="muted tiny" style={{ textAlign: 'center', marginTop: 22 }}>Athlete 12 · made by Gideon</p>
     </div>
   )

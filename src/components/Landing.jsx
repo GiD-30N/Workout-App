@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Icon3D from './Icons3D'
+import { InstallLink } from './Install'
 import ExerciseDemo from './ExerciseDemo'
 
 // First screen for new visitors (e.g. coming from a shared link).
@@ -45,6 +46,7 @@ export default function Landing({ onSignup, onLogin }) {
           <ExerciseDemo lib="pushup" name="Push-up" />
         </div>
         <button className="btn primary block" style={{ height: 58, fontSize: 18 }} onClick={onSignup}>Get started free</button>
+        <div style={{ textAlign: 'center', marginTop: 10 }}><InstallLink /></div>
         <p className="muted small" style={{ textAlign: 'center', marginTop: 12 }}>
           Already a member? <button onClick={onLogin} style={{ background: 'none', border: 0, padding: 0, color: 'var(--accent)', fontWeight: 700, font: 'inherit' }}>Log in</button>
         </p>

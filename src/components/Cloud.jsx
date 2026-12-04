@@ -69,7 +69,7 @@ export function Reminders() {
         <div className="card muted small">
           {isIOS() && !isHomeScreenApp()
             ? <>To get notifications, open Athlete 12 from your <b>Home Screen</b> icon (Share → Add to Home Screen), then come back here.</>
-            : <>This browser can’t show notifications. Update your iPhone to iOS 16.4 or newer, or use Calendar reminders below.</>}
+            : isIOS() ? <>This browser can’t show notifications. Update your iPhone to iOS 16.4 or newer, or use Calendar reminders below.</> : <>This browser can’t show notifications. Try Chrome, or use Calendar reminders below.</>}
         </div>
       ) : push.on ? (
         <>
@@ -88,8 +88,8 @@ export function Reminders() {
       <div className="row">
         <Icon3D name="calendar" size={46} />
         <div>
-          <div className="h3">Or: iPhone Calendar</div>
-          <div className="muted small">Puts all 12 weeks of sessions in your iPhone Calendar, with an alert before each one.</div>
+          <div className="h3">Or: {isIOS() ? 'iPhone Calendar' : 'your calendar'}</div>
+          <div className="muted small">Puts all your sessions in your {isIOS() ? 'iPhone' : 'phone’s'} calendar, with an alert before each one.</div>
         </div>
       </div>
       <div className="row">
@@ -102,7 +102,7 @@ export function Reminders() {
       </div>
       <button className="btn primary block" onClick={addToCalendar}>Add to Calendar</button>
       <div className="muted tiny">
-        iPhone shows the sessions — tap <b>Add All</b>. Mon–Sat for 12 weeks from your start date, with test days in Weeks 4, 8 and 12. Changed your time? Delete the old “Athlete 12” events in Calendar first, then add again.
+        {isIOS() ? <>iPhone shows the sessions — tap <b>Add All</b>.</> : <>Open the downloaded file with your Calendar app (e.g. Google Calendar) to import it.</>} Uses your training days, with retests in weeks 4, 8 and 12. Changed your time or days? Delete the old “Athlete 12” events first, then add again.
         {r.addedAt && <><br />Last added {fmtDateTime(r.addedAt)}.</>}
       </div>
     </div>

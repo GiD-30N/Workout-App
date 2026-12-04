@@ -76,6 +76,7 @@ export function IntervalTimer({ cfg, title, onClose, onComplete, onNeedSetup, sa
   const lastIdx = useRef(-1)
   const [sentIdx, setSentIdx] = useState(null)
   const { state } = useStore()
+  const iphoneOn = !!state.settings?.shortcutReady
   useTick(250)
 
   const now = pausedAt ?? Date.now()
@@ -155,7 +156,9 @@ export function IntervalTimer({ cfg, title, onClose, onComplete, onNeedSetup, sa
           <button className="btn grow" onClick={onComplete}>Finish early</button>
         </div>
       )}
-      <p className="muted tiny" style={{ textAlign: 'center', marginTop: 10 }}>Each phase starts your iPhone timer automatically, so it rings even when locked. Come back to the app to start the next phase.</p>
+      <p className="muted tiny" style={{ textAlign: 'center', marginTop: 10 }}>
+        {iphoneOn ? 'Each phase starts your iPhone timer automatically, so it rings even when locked. Come back to the app to start the next phase.' : 'The timer keeps counting if you leave the app.'}
+      </p>
     </div>
   )
 }
