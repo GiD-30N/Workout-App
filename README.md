@@ -74,7 +74,7 @@ Vercel → your project → **Storage** → **Create Database** → **Upstash fo
 
 ## Email login setup (one time)
 
-Login sends a 6-digit code by email through [Brevo](https://www.brevo.com) (free: 300 emails/day).
+Accounts use email + password. A 6-digit code is emailed through [Brevo](https://www.brevo.com) (free: 300 emails/day) to confirm the email at sign-up and to reset a forgotten password.
 
 1. Brevo → **Senders, domains & dedicated IPs** → add and verify the email you want codes sent from.
 2. Brevo → **SMTP & API** → **API keys** → create a key.
@@ -84,7 +84,7 @@ Login sends a 6-digit code by email through [Brevo](https://www.brevo.com) (free
    - (optional) `AUTH_SECRET` = any long random text, used to sign login tokens
 4. Redeploy.
 
-How it works: `api/auth.js` stores a hashed code in Redis for 10 minutes (5 tries, rate-limited), then returns a signed token valid for 180 days. `api/sync.js` saves each account's data under `athlete12:user:<id>`.
+How it works: `api/auth.js` stores users as `user:<id>` with a scrypt-hashed password; codes are hashed in Redis for 10 minutes (5 tries, rate-limited); login returns a signed token valid for 180 days. `api/sync.js` saves each account's data under `athlete12:user:<id>`.
 
 ## Reminder notifications setup (one time)
 

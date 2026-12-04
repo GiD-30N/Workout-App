@@ -71,8 +71,8 @@ export default function App() {
   // An account is required. New visitors see the landing page first;
   // people with progress on this phone (or an expired login) go straight to sign-in.
   if (!state.settings?.account?.token) {
-    if (state.onboardedAt || state.settings?.account?.expired) return <AuthScreen mode="gate" />
-    if (!authMode) return <Landing onStart={() => setAuthMode('new')} onLogin={() => setAuthMode('login')} />
+    if (state.onboardedAt || state.settings?.account?.expired) return <AuthScreen mode="signup" />
+    if (!authMode) return <Landing onSignup={() => setAuthMode('signup')} onLogin={() => setAuthMode('login')} />
     return <AuthScreen mode={authMode} onBack={() => setAuthMode(null)} />
   }
 

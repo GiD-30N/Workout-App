@@ -17,7 +17,7 @@ const FEATURES = [
   ['phone', 'Works like an app', 'Add it to your home screen. Works offline. Free.'],
 ]
 
-export default function Landing({ onStart, onLogin }) {
+export default function Landing({ onSignup, onLogin }) {
   return (
     <div className="landing">
       <header className="row between" style={{ padding: 'calc(var(--safe-top) + 14px) 20px 0' }}>
@@ -25,7 +25,10 @@ export default function Landing({ onStart, onLogin }) {
           <Icon3D name="bolt" size={30} />
           <span className="h3" style={{ fontFamily: 'var(--display)', fontSize: 22, letterSpacing: '0.03em' }}>ATHLETE 12</span>
         </div>
-        <button className="btn sm" onClick={onLogin}>Log in</button>
+        <div className="row" style={{ gap: 6 }}>
+          <button className="btn ghost sm" onClick={onLogin}>Log in</button>
+          <button className="btn primary sm" onClick={onSignup}>Sign up</button>
+        </div>
       </header>
 
       <section style={{ padding: '26px 20px 8px' }}>
@@ -39,8 +42,10 @@ export default function Landing({ onStart, onLogin }) {
         <div className="landing-demo">
           <ExerciseDemo lib="pushup" name="Push-up" />
         </div>
-        <button className="btn primary block" style={{ height: 58, fontSize: 18 }} onClick={onStart}>Get started — it’s free</button>
-        <button className="btn ghost block" style={{ marginTop: 8 }} onClick={onLogin}>I already have an account</button>
+        <button className="btn primary block" style={{ height: 58, fontSize: 18 }} onClick={onSignup}>Get started free</button>
+        <p className="muted small" style={{ textAlign: 'center', marginTop: 12 }}>
+          Already a member? <button onClick={onLogin} style={{ background: 'none', border: 0, padding: 0, color: 'var(--accent)', fontWeight: 700, font: 'inherit' }}>Log in</button>
+        </p>
       </section>
 
       <section style={{ padding: '18px 20px 0' }}>
@@ -77,8 +82,8 @@ export default function Landing({ onStart, onLogin }) {
       <section style={{ padding: '22px 20px calc(var(--safe-bottom) + 30px)' }}>
         <div className="card" style={{ textAlign: 'center' }}>
           <div className="h2">Ready for week 1?</div>
-          <p className="muted small">Takes 2 minutes to set up. Your data is yours — back it up with a free account.</p>
-          <button className="btn primary block" onClick={onStart}>Get started</button>
+          <p className="muted small">Create a free account in a minute. Your progress saves automatically, on any phone.</p>
+          <button className="btn primary block" onClick={onSignup}>Create free account</button>
         </div>
         <p className="muted tiny" style={{ marginTop: 14, textAlign: 'center' }}>
           General fitness guidance, not medical advice. If you have a health condition, injury or are pregnant, check with a doctor before starting.

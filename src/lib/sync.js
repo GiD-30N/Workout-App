@@ -68,8 +68,7 @@ async function call(url, opts = {}) {
   if (!r.ok) { const e = new Error(j.error || `http_${r.status}`); e.info = j; throw e }
   return j
 }
-export const sendCode = (email) => call('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'send', email }) })
-export const verifyCode = (email, code) => call('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'verify', email, code }) })
+export const authApi = (action, payload) => call('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...payload }) })
 export const pullAccount = (token) => call('/api/sync', { headers: { Authorization: `Bearer ${token}` } })
 export const pushAccount = (token, state) =>
   call('/api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ data: syncPayload(state) }) }).then((j) => j.updatedAt)
@@ -85,5 +84,10 @@ export const authErrorText = (e) =>
     wrong_code: `Wrong code${e?.info?.left != null ? ` — ${e.info.left} tries left` : ''}.`,
     too_many_tries: 'Too many wrong tries. Ask for a new code.',
     email_failed: 'We couldn’t send the email. Try again in a minute.',
-    not_configured: 'Login isn’t switched on for this app yet.',
+    not_configured: 'Accounts aren’t switched on for this app yet.',
+    weak_password: 'Use a password with at least 8 characters.',
+    exists: 'There’s already an account with this email. Log in instead.',
+    bad_login: 'Wrong email or password.',
+    too_many_logins: 'Too many attempts. Wait 15 minutes, or reset your password.',
+    no_account: 'No account found for this email. Sign up first.',
   })[e?.message] || 'Something went wrong. Check your internet and try again.'

@@ -1,117 +1,175 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store'
-import { sendCode, verifyCode, pullAccount, pushAccount, hasProgress, authErrorText } from '../lib/sync'
+import { authApi, pullAccount, pushAccount, hasProgress, authErrorText } from '../lib/sync'
 import { fmtDateTime } from '../lib/date'
-import Icon3D from './Icons3D'
 import { disablePush } from '../lib/push'
+import Icon3D from './Icons3D'
 
-// Email → 6-digit code → logged in. After login, the account's data and the
-// phone's data are reconciled (never overwritten without asking).
-export function LoginForm({ onDone }) {
+function PasswordInput({ value, onChange, placeholder = 'Password', autoComplete = 'current-password' }) {
+  const [show, setShow] = useState(false)
+  return (
+    <div style={{ position: 'relative' }}>
+      <input className="input" type={show ? 'text' : 'password'} autoComplete={autoComplete} placeholder={placeholder}
+        value={value} onChange={(e) => onChange(e.target.value)} style={{ paddingRight: 64 }} />
+      <button type="button" className="btn ghost sm" onClick={() => setShow(!show)}
+        style={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)' }}>{show ? 'Hide' : 'Show'}</button>
+    </div>
+  )
+}
+
+const CodeInput = ({ value, onChange }) => (
+  <input className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit code" value={value}
+    onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))} style={{ fontSize: 24, letterSpacing: 8, textAlign: 'center' }} />
+)
+
+const Link = ({ children, onClick }) => (
+  <button type="button" onClick={onClick} style={{ background: 'none', border: 0, padding: 0, color: 'var(--accent)', fontWeight: 700, font: 'inherit', cursor: 'pointer' }}>{children}</button>
+)
+
+// Sign up · Log in · Verify email · Forgot password · Reset password
+export function AuthForm({ initial = 'signup' }) {
   const { state, update, replaceAll } = useStore()
+  const [mode, setMode] = useState(initial) // signup | login | verify | forgot | reset | choose
   const [email, setEmail] = useState(state.settings?.account?.email || '')
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
   const [code, setCode] = useState('')
-  const [stage, setStage] = useState('email') // email | code | choose
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [note, setNote] = useState('')
   const [found, setFound] = useState(null)
   const [auth, setAuth] = useState(null)
 
+  const go = (m) => { setMode(m); setErr(''); setNote(''); setCode(''); if (m === 'login' || m === 'signup') { setPw(''); setPw2('') } }
   const run = async (fn) => {
     setBusy(true); setErr('')
-    try { await fn() } catch (e) { setErr(authErrorText(e)) } finally { setBusy(false) }
+    try { await fn() } catch (e) {
+      if (e.message === 'unverified') { setMode('verify'); setNote('Confirm your email first — we’ve sent you a new code.') }
+      else setErr(authErrorText(e))
+    } finally { setBusy(false) }
   }
 
-  const finishWith = (data, account, updatedAt) => {
-    replaceAll({ ...data, active: state.active, settings: { ...(data.settings || {}), account, lastSyncAt: updatedAt } })
-    onDone && onDone()
-  }
-
-  const send = () => run(async () => {
-    await sendCode(email)
-    setStage('code')
-  })
-
-  const verify = () => run(async () => {
-    const { token, email: em } = await verifyCode(email, code)
+  // Logged in → bring in the account's saved progress (or save this phone's)
+  const finish = async ({ token, email: em }) => {
     const account = { email: em, token, since: new Date().toISOString() }
     setAuth(account)
     let existing = null
     try { existing = await pullAccount(token) } catch (e) { if (e.message !== 'not_found') throw e }
     if (!existing?.data) existing = null
-    if (existing && hasProgress(state) && hasProgress(existing.data)) {
-      setFound(existing)
-      setStage('choose')
+    if (existing && hasProgress(state) && hasProgress(existing.data)) { setFound(existing); setMode('choose'); return }
+    if (existing) {
+      replaceAll({ ...existing.data, active: state.active, settings: { ...(existing.data.settings || {}), account, lastSyncAt: existing.updatedAt } })
       return
     }
-    if (existing) return finishWith(existing.data, account, existing.updatedAt)
-    // new account: keep what's on this phone and back it up
     const updatedAt = await pushAccount(token, state)
     update((s) => ({ settings: { ...(s.settings || {}), account, lastSyncAt: updatedAt } }))
-    onDone && onDone()
-  })
+  }
 
-  if (stage === 'choose') {
+  const pwMismatch = pw2 && pw !== pw2
+  const pwOk = pw.length >= 8 && pw === pw2
+
+  const submit = (e) => {
+    e.preventDefault()
+    if (busy) return
+    if (mode === 'signup') {
+      if (!pwOk) return setErr(pw.length < 8 ? 'Use a password with at least 8 characters.' : 'The passwords don’t match.')
+      run(async () => { await authApi('signup', { email, password: pw }); setMode('verify'); setNote('') })
+    } else if (mode === 'login') {
+      run(async () => finish(await authApi('login', { email, password: pw })))
+    } else if (mode === 'verify') {
+      run(async () => finish(await authApi('verify', { email, code })))
+    } else if (mode === 'forgot') {
+      run(async () => { await authApi('forgot', { email }); setPw(''); setPw2(''); setMode('reset') })
+    } else if (mode === 'reset') {
+      if (!pwOk) return setErr(pw.length < 8 ? 'Use a password with at least 8 characters.' : 'The passwords don’t match.')
+      run(async () => finish(await authApi('reset', { email, code, password: pw })))
+    }
+  }
+  const resend = (purpose) => run(async () => { await authApi('resend', { email, purpose }); setNote('New code sent.') })
+
+  if (mode === 'choose') {
     return (
       <div className="stack">
-        <div className="h3">This account already has data</div>
+        <div className="h3">This account already has progress</div>
         <div className="muted small">Saved {fmtDateTime(found.updatedAt)} · {(found.data.workouts || []).length} workouts. This phone has {(state.workouts || []).length} workouts. Which do you want to keep?</div>
-        <button className="btn primary block" disabled={busy} onClick={() => finishWith(found.data, auth, found.updatedAt)}>Use my account’s data</button>
+        <button className="btn primary block" onClick={() => replaceAll({ ...found.data, active: state.active, settings: { ...(found.data.settings || {}), account: auth, lastSyncAt: found.updatedAt } })}>Use my account’s progress</button>
         <button className="btn block" disabled={busy} onClick={() => run(async () => {
           const at = await pushAccount(auth.token, state)
           update((s) => ({ settings: { ...(s.settings || {}), account: auth, lastSyncAt: at } }))
-          onDone && onDone()
-        })}>Keep this phone’s data</button>
+        })}>Keep this phone’s progress</button>
       </div>
     )
   }
 
+  const titles = {
+    signup: ['Create your account', 'Track your growth and consistency, and pick up on any phone.'],
+    login: ['Log in', 'Welcome back.'],
+    verify: ['Check your email', <>We sent a 6-digit code to <b>{email}</b>. Enter it to confirm your email. Check spam if you can’t see it.</>],
+    forgot: ['Forgot your password?', 'Enter your email and we’ll send you a code to reset it.'],
+    reset: ['Set a new password', <>Enter the code we sent to <b>{email}</b> and choose a new password.</>],
+  }[mode]
+
   return (
-    <div className="stack">
-      {stage === 'email' ? (
+    <form className="stack" onSubmit={submit} noValidate>
+      <div>
+        <div className="h1">{titles[0]}</div>
+        <p className="muted" style={{ margin: '6px 0 0' }}>{titles[1]}</p>
+      </div>
+
+      {(mode === 'signup' || mode === 'login' || mode === 'forgot') && (
+        <input className="input" type="email" inputMode="email" autoComplete="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      )}
+      {mode === 'login' && <PasswordInput value={pw} onChange={setPw} />}
+      {(mode === 'verify' || mode === 'reset') && <CodeInput value={code} onChange={setCode} />}
+      {(mode === 'signup' || mode === 'reset') && (
         <>
-          <input className="input" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <button className="btn primary block" disabled={busy || !email.includes('@')} onClick={send}>{busy ? 'Sending…' : 'Email me a code'}</button>
-          <div className="muted tiny">No password. We email you a 6-digit code each time you log in on a new phone.</div>
-        </>
-      ) : (
-        <>
-          <div className="small">We sent a code to <b>{email}</b>. Check your inbox (and spam).</div>
-          <input className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit code" value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} style={{ fontSize: 24, letterSpacing: 8, textAlign: 'center' }} />
-          <button className="btn primary block" disabled={busy || code.length !== 6} onClick={verify}>{busy ? 'Checking…' : 'Log in'}</button>
-          <div className="row between">
-            <button className="btn ghost sm" onClick={() => { setStage('email'); setCode('') }}>Change email</button>
-            <button className="btn ghost sm" disabled={busy} onClick={send}>Send a new code</button>
+          <PasswordInput value={pw} onChange={setPw} placeholder={mode === 'reset' ? 'New password' : 'Password'} autoComplete="new-password" />
+          <PasswordInput value={pw2} onChange={setPw2} placeholder="Confirm password" autoComplete="new-password" />
+          <div className={`tiny ${pwMismatch ? '' : 'muted'}`} style={pwMismatch ? { color: 'var(--orange)' } : undefined}>
+            {pwMismatch ? 'The passwords don’t match.' : 'At least 8 characters.'}
           </div>
         </>
       )}
+
       {err && <div className="small" style={{ color: 'var(--orange)' }}>{err}</div>}
-    </div>
+      {note && <div className="small accent">{note}</div>}
+
+      <button className="btn primary block" type="submit" style={{ height: 54 }} disabled={busy || !email.includes('@')
+        || (mode === 'login' && !pw) || ((mode === 'verify' || mode === 'reset') && code.length !== 6) || ((mode === 'signup' || mode === 'reset') && !pwOk)}>
+        {busy ? 'Please wait…' : { signup: 'Create account', login: 'Log in', verify: 'Confirm email', forgot: 'Send reset code', reset: 'Save new password' }[mode]}
+      </button>
+
+      <div className="small muted" style={{ textAlign: 'center' }}>
+        {mode === 'signup' && <>Already have an account? <Link onClick={() => go('login')}>Log in</Link></>}
+        {mode === 'login' && <><Link onClick={() => go('forgot')}>Forgot password?</Link><br /><br />Don’t have an account? <Link onClick={() => go('signup')}>Sign up</Link></>}
+        {mode === 'verify' && <>Didn’t get it? <Link onClick={() => resend('verify')}>Send a new code</Link> · <Link onClick={() => go('signup')}>Change email</Link></>}
+        {mode === 'forgot' && <>Remembered it? <Link onClick={() => go('login')}>Log in</Link></>}
+        {mode === 'reset' && <>Didn’t get it? <Link onClick={() => resend('reset')}>Send a new code</Link> · <Link onClick={() => go('login')}>Back to log in</Link></>}
+      </div>
+    </form>
   )
 }
 
-// Full-screen sign-in. An account is required to use the app.
-export function AuthScreen({ mode = 'new', onBack }) {
+// Full-screen sign up / log in. An account is required to use the app.
+export function AuthScreen({ mode = 'signup', onBack }) {
   const { state } = useStore()
   const expired = state.settings?.account?.expired
-  const copy = {
-    new: ['Create your account', 'Your account keeps your workouts, tests, levels and streaks safe, so you can track your growth and get it all back on any phone.'],
-    login: ['Welcome back', 'Log in with the email you signed up with. Everything comes back.'],
-    gate: expired
-      ? ['Log in again', 'Your login expired. Log in with the same email to keep going — nothing on this phone is lost.']
-      : ['Create your account to continue', 'Athlete 12 now saves your progress to an account. What’s already on this phone is kept and saved to it.'],
-  }[mode]
+  const hasLocal = !!state.onboardedAt
   return (
-    <div className="screen" style={{ paddingTop: 'max(28px, env(safe-area-inset-top))' }}>
-      {onBack && <button className="btn ghost sm" onClick={onBack} style={{ marginBottom: 12 }}>← Back</button>}
-      <div className="stack">
-        <Icon3D name="phone" size={64} />
-        <div className="h1">{copy[0]}</div>
-        <p className="muted">{copy[1]}</p>
-        <LoginForm />
-        <div className="muted tiny">No password needed — we email you a 6-digit code.</div>
+    <div className="screen" style={{ maxWidth: 480, margin: '0 auto', paddingTop: 'calc(var(--safe-top) + 14px)' }}>
+      <div className="row between" style={{ marginBottom: 22 }}>
+        <div className="row" style={{ gap: 8 }}>
+          <Icon3D name="bolt" size={28} />
+          <span className="h3" style={{ fontFamily: 'var(--display)', fontSize: 20, letterSpacing: '0.03em' }}>ATHLETE 12</span>
+        </div>
+        {onBack && <button className="btn ghost sm" onClick={onBack}>✕</button>}
       </div>
+      {(expired || hasLocal) && (
+        <div className="card tight small" style={{ marginBottom: 14 }}>
+          {expired ? 'Your session expired. Log in again — nothing on this phone is lost.' : 'Athlete 12 now uses accounts. Create one (or log in) and your progress on this phone is saved to it.'}
+        </div>
+      )}
+      <AuthForm key={mode} initial={expired ? 'login' : mode} />
     </div>
   )
 }
