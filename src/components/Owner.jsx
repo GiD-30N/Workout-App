@@ -129,9 +129,15 @@ export function AdminPage({ AuthForm }) {
   }, [token])
 
   const wrap = (children) => (
-    <div className="screen" style={{ maxWidth: 560, margin: '0 auto', paddingTop: 'calc(var(--safe-top) + 18px)' }}>{children}</div>
+    <div className="admin-theme">
+      <div className="admin-bar">
+        <span className="admin-badge">ADMIN</span>
+        <span className="small">Owner area · not the athlete app</span>
+      </div>
+      <div className="screen" style={{ maxWidth: 560, margin: '0 auto', paddingTop: 18 }}>{children}</div>
+    </div>
   )
-  if (!token) return wrap(<AuthForm initial="login" />)
+  if (!token) return wrap(<AuthForm initial="login" admin />)
   if (allowed === null) return wrap(<div className="muted small">Loading…</div>)
   if (!allowed) return wrap(
     <div style={{ textAlign: 'center', paddingTop: 80 }}>

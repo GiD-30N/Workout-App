@@ -27,7 +27,7 @@ const Link = ({ children, onClick }) => (
 )
 
 // Sign up · Log in · Verify email · Forgot password · Reset password
-export function AuthForm({ initial = 'signup' }) {
+export function AuthForm({ initial = 'signup', admin = false }) {
   const { state, update, replaceAll } = useStore()
   const [mode, setMode] = useState(initial) // signup | login | verify | forgot | reset | choose
   const [email, setEmail] = useState(state.settings?.account?.email || '')
@@ -102,10 +102,12 @@ export function AuthForm({ initial = 'signup' }) {
     )
   }
 
-  const title = { signup: 'Create your account', login: 'Log in', verify: 'Check your email', forgot: 'Forgot password?', reset: 'New password' }[mode]
+  const title = admin
+    ? { signup: 'Create admin account', login: 'Admin sign in', verify: 'Check your email', forgot: 'Forgot password?', reset: 'New password' }[mode]
+    : { signup: 'Create your account', login: 'Log in', verify: 'Check your email', forgot: 'Forgot password?', reset: 'New password' }[mode]
   const help = {
-    signup: 'Your workouts, tests and streaks save to your account automatically, so you can track your progress and log in on any phone.',
-    login: 'Use the email and password you signed up with. Forgot it? Tap “Forgot password?” below.',
+    signup: admin ? 'Only do this once, with the email set as ADMIN_EMAIL in Vercel. Your own training account should use a different email.' : 'Your workouts, tests and streaks save to your account automatically, so you can track your progress and log in on any phone.',
+    login: admin ? 'Owner access only. Use the admin email (ADMIN_EMAIL in Vercel), not your training account.' : 'Use the email and password you signed up with. Forgot it? Tap “Forgot password?” below.',
     verify: 'We emailed you a 6-digit code to confirm it’s your email. Check spam if it’s not there.',
     forgot: 'We’ll email you a code to set a new password.',
     reset: 'Enter the code from your email, then choose a new password.',
@@ -148,7 +150,7 @@ export function AuthForm({ initial = 'signup' }) {
 
       <div className="small muted" style={{ textAlign: 'center' }}>
         {mode === 'signup' && <>Already have an account? <Link onClick={() => go('login')}>Log in</Link></>}
-        {mode === 'login' && <><Link onClick={() => go('forgot')}>Forgot password?</Link><br /><br />Don’t have an account? <Link onClick={() => go('signup')}>Sign up</Link></>}
+        {mode === 'login' && <><Link onClick={() => go('forgot')}>Forgot password?</Link><br /><br />{admin ? <span className="tiny">First time here? <Link onClick={() => go('signup')}>Set up the admin account</Link></span> : <>Don’t have an account? <Link onClick={() => go('signup')}>Sign up</Link></>}</>}
         {mode === 'verify' && <>Didn’t get it? <Link onClick={() => resend('verify')}>Send a new code</Link> · <Link onClick={() => go('signup')}>Change email</Link></>}
         {mode === 'forgot' && <>Remembered it? <Link onClick={() => go('login')}>Log in</Link></>}
         {mode === 'reset' && <>Didn’t get it? <Link onClick={() => resend('reset')}>Send a new code</Link> · <Link onClick={() => go('login')}>Back to log in</Link></>}
