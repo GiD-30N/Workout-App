@@ -6,7 +6,9 @@
 //   POST { action: 'resend', email, purpose }        → new code ('verify' | 'reset')
 //   POST { action: 'forgot', email }                 → emails a reset code
 //   POST { action: 'reset',  email, code, password } → new password      { token, email }
-// Email: GMAIL_USER + GMAIL_APP_PASSWORD (sends through Google), or BREVO_API_KEY + MAIL_FROM.
+// Email: GMAIL_USER + GMAIL_APP_PASSWORD (sends through Google).
+// Until those are set, sign-up works without the email code and password
+// reset is unavailable; codes switch on automatically once email is set up.
 import crypto from 'node:crypto'
 import nodemailer from 'nodemailer'
 import { promisify } from 'node:util'
@@ -16,6 +18,7 @@ const scrypt = promisify(crypto.scrypt)
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const codeHash = (email, code) => crypto.createHash('sha256').update(`${email}|${code}|${process.env.KV_REST_API_TOKEN || ''}`).digest('hex')
 const DAY = 1000 * 60 * 60 * 24
+const emailReady = () => !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD)
 
 async function hashPassword(pw) {
   const salt = crypto.randomBytes(16).toString('hex')
@@ -50,7 +53,7 @@ async function sendEmail(to, code, purpose) {
   </div>`
   const subject = t.subject(code)
   const text = `${t.line} ${code} (expires in 10 minutes)`
-  if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
+  {
     const mailer = process.env.MAIL_TEST
       ? nodemailer.createTransport({ jsonTransport: true })
       : nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD.replace(/\s/g, '') } })
@@ -61,24 +64,12 @@ async function sendEmail(to, code, purpose) {
       throw new Error(`mail ${e.code || e.responseCode}`)
     }
   }
-  const r = await fetch('https://api.brevo.com/v3/smtp/email', {
-    method: 'POST',
-    headers: { 'api-key': process.env.BREVO_API_KEY, 'Content-Type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify({
-      sender: { email: (process.env.MAIL_FROM.match(/[^<\s]+@[^>\s]+/) || [process.env.MAIL_FROM])[0].trim(), name: 'Athlete 12' },
-      to: [{ email: to }],
-      subject,
-      htmlContent: html,
-      textContent: text,
-    }),
-  })
-  if (!r.ok) throw new Error(`mail brevo ${r.status}`)
+  throw new Error('mail not_configured')
 }
 
 // Creates and emails a code. Throws {status, error} on rate limits.
 async function issueCode(req, id, email, purpose) {
-  const gmail = process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD
-  if (!gmail && !(process.env.BREVO_API_KEY && process.env.MAIL_FROM)) throw { status: 503, error: 'not_configured' }
+  if (!emailReady()) throw { status: 503, error: 'no_email' }
   if (!(await allow(`send:${id}`, 1, 45))) throw { status: 429, error: 'wait' }
   if (!(await allow(`sendh:${id}`, 6, 3600)) || !(await allow(`ip:${ipOf(req)}`, 30, 3600))) throw { status: 429, error: 'too_many' }
   const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0')
@@ -118,6 +109,12 @@ export default async function handler(req, res) {
         if (!goodPassword(b.password)) return res.status(400).json({ error: 'weak_password' })
         const user = await getUser(id)
         if (user?.verified) return res.status(409).json({ error: 'exists' })
+        if (!emailReady()) {
+          // email not set up yet: account is ready straight away
+          if (!(await allow(`signupip:${ipOf(req)}`, 20, 3600))) return res.status(429).json({ error: 'too_many' })
+          await putUser(id, { email, pw: await hashPassword(b.password), verified: true, unconfirmed: true, createdAt: new Date().toISOString() })
+          return res.json(tokenFor(id, email))
+        }
         await putUser(id, { email, pw: await hashPassword(b.password), verified: false, createdAt: user?.createdAt || new Date().toISOString() })
         await issueCode(req, id, email, 'verify')
         return res.json({ ok: true, verify: true })
@@ -147,6 +144,7 @@ export default async function handler(req, res) {
       }
       case 'forgot': {
         // same answer whether or not the account exists
+        if (!emailReady()) return res.status(503).json({ error: 'no_email' })
         const user = await getUser(id)
         if (user) await issueCode(req, id, email, 'reset')
         else if (!(await allow(`send:${id}`, 1, 45))) return res.status(429).json({ error: 'wait' })

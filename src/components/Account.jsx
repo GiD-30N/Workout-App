@@ -73,7 +73,7 @@ export function AuthForm({ initial = 'signup' }) {
     if (busy) return
     if (mode === 'signup') {
       if (!pwOk) return setErr(pw.length < 8 ? 'Use a password with at least 8 characters.' : 'The passwords don’t match.')
-      run(async () => { await authApi('signup', { email, password: pw }); setMode('verify'); setNote('') })
+      run(async () => { const r = await authApi('signup', { email, password: pw }); if (r.token) await finish(r); else { setMode('verify'); setNote('') } })
     } else if (mode === 'login') {
       run(async () => finish(await authApi('login', { email, password: pw })))
     } else if (mode === 'verify') {
