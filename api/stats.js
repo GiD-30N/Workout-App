@@ -87,8 +87,10 @@ export default async function handler(req, res) {
   const now = Date.now()
   const allKeys = await scanKeys('user:*')
   const allUsers = await mget(allKeys)
-  const userKeys = allKeys.filter((_, i) => allUsers[i])
-  const users = allUsers.filter(Boolean)
+  // admin accounts aren't athletes: leave them out of every number and list
+  const isAthlete = (u) => u && !admins().includes(String(u.email).toLowerCase())
+  const userKeys = allKeys.filter((_, i) => isAthlete(allUsers[i]))
+  const users = allUsers.filter(isAthlete)
   const datas = (await mget(userKeys.map((k) => `athlete12:user:${k.slice(5)}`))).map((d) => d?.data || null)
 
   let workoutsTotal = 0, workouts7 = 0, active7 = 0, onboarded = 0, tested = 0
