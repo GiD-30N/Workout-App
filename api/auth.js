@@ -15,7 +15,7 @@ import crypto from 'node:crypto'
 import nodemailer from 'nodemailer'
 import { promisify } from 'node:util'
 import { redis, hasRedis, body, ipOf, signToken, hashId, allow, userFromReq, deleteAccount } from './_lib.js'
-import { codeEmail } from './_email.js'
+import { codeEmail, welcomeEmail } from './_email.js'
 
 const scrypt = promisify(crypto.scrypt)
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -41,9 +41,10 @@ const getUser = async (id) => JSON.parse((await redis(['GET', `user:${id}`])) ||
 const putUser = (id, u) => redis(['SET', `user:${id}`, JSON.stringify(u)])
 const tokenFor = (id, email) => ({ token: signToken({ sub: id, email, exp: Date.now() + 180 * DAY }), email })
 
-async function sendEmail(to, code, purpose) {
-  const site = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')
-  const { subject, html, text } = codeEmail(code, purpose, site)
+const siteUrl = () => process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')
+const sendEmail = (to, code, purpose) => deliver(to, codeEmail(code, purpose, siteUrl()))
+
+async function deliver(to, { subject, html, text, code = '' }) {
   if (emailjsReady()) {
     // EmailJS template: To = {{to_email}}, Subject = {{subject}}, Content = {{{message_html}}}
     const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
@@ -131,6 +132,10 @@ export default async function handler(req, res) {
         if (!user) return res.status(404).json({ error: 'no_account' })
         await consumeCode(id, email, b.code, 'verify')
         await putUser(id, { ...user, verified: true, verifiedAt: new Date().toISOString() })
+        // welcome email, once — a failure here never blocks the sign-up
+        if (!user.welcomed && emailReady()) {
+          try { await deliver(email, welcomeEmail(siteUrl())); await putUser(id, { ...user, verified: true, verifiedAt: new Date().toISOString(), welcomed: true }) } catch (e) { console.error('welcome email failed', e.message) }
+        }
         return res.json(tokenFor(id, email))
       }
       case 'login': {
