@@ -26,6 +26,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,woff2}'],
         importScripts: ['push-sw.js'],
+        // never answer /api/... addresses with the cached app
+        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],
