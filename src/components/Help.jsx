@@ -8,7 +8,7 @@ import { IPhoneTimerSetup } from './IPhoneTimer'
 import { Reminders } from './Cloud'
 import ProfileForm from './ProfileForm'
 import ScheduleForm from './ScheduleForm'
-import { FeedbackForm, OwnerStats, useIsOwner } from './Owner'
+import { FeedbackForm } from './Owner'
 import { scheduleOf } from '../lib/programme'
 import { AccountPanel } from './Account'
 
@@ -18,7 +18,6 @@ export default function Help({ guideId, setGuideId, onReplay }) {
   const [confirmReset, setConfirmReset] = useState(false)
   const [setup, setSetup] = useState(false)
   const [sheet, setSheet] = useState(null)
-  const owner = useIsOwner()
   const fileRef = useRef(null)
   const guide = GUIDES.find((g) => g.id === guideId)
 
@@ -94,20 +93,6 @@ export default function Help({ guideId, setGuideId, onReplay }) {
           </button>
         ))}
       </div>
-
-      {owner && (
-        <>
-          <div className="section-title"><span className="h2">Owner</span></div>
-          <button className="card tap" style={{ borderColor: 'var(--accent)' }} onClick={() => setSheet('owner')}>
-            <div className="row">
-              <Icon3D name="chart" size={42} />
-              <div className="grow"><div className="h3">Your app stats</div><div className="muted small">Sign-ups, activity and feedback · only you can see this</div></div>
-              <Icon name="chevron" size={18} />
-            </div>
-          </button>
-          {sheet === 'owner' && <Sheet onClose={() => setSheet(null)}><div className="h2" style={{ marginBottom: 12 }}>App stats</div><OwnerStats /></Sheet>}
-        </>
-      )}
 
       <div className="section-title"><span className="h2">Account</span></div>
       <div className="card"><AccountPanel /></div>

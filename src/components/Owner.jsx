@@ -28,21 +28,6 @@ export function FeedbackForm({ onSent }) {
   )
 }
 
-// Is this user the owner? (server decides, from ADMIN_EMAIL)
-export function useIsOwner() {
-  const { state } = useStore()
-  const token = state.settings?.account?.token
-  const [owner, setOwner] = useState(false)
-  useEffect(() => {
-    if (!token) return
-    let on = true
-    fetch('/api/stats?check=1', { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => r.json()).then((j) => on && setOwner(!!j.admin)).catch(() => {})
-    return () => { on = false }
-  }, [token])
-  return owner
-}
-
 const Stat = ({ n, label }) => (
   <div className="card tight" style={{ textAlign: 'center' }}>
     <div className="h1" style={{ margin: 0 }}>{n}</div>
@@ -128,5 +113,39 @@ export function OwnerStats() {
         </div>
       )}
     </div>
+  )
+}
+
+// /admin — a separate page, not linked anywhere in the app.
+// Log in with the owner account; anyone else just sees "Page not found".
+export function AdminPage({ AuthForm }) {
+  const { state } = useStore()
+  const token = state.settings?.account?.token
+  const [allowed, setAllowed] = useState(null)
+  useEffect(() => {
+    if (!token) return
+    fetch('/api/stats', { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => setAllowed(r.ok)).catch(() => setAllowed(false))
+  }, [token])
+
+  const wrap = (children) => (
+    <div className="screen" style={{ maxWidth: 560, margin: '0 auto', paddingTop: 'calc(var(--safe-top) + 18px)' }}>{children}</div>
+  )
+  if (!token) return wrap(<AuthForm initial="login" />)
+  if (allowed === null) return wrap(<div className="muted small">Loading…</div>)
+  if (!allowed) return wrap(
+    <div style={{ textAlign: 'center', paddingTop: 80 }}>
+      <div className="h1">Page not found</div>
+      <a className="btn" style={{ marginTop: 16, display: 'inline-flex' }} href="/">Go to the app</a>
+    </div>,
+  )
+  return wrap(
+    <>
+      <div className="row between" style={{ marginBottom: 14 }}>
+        <div><div className="eyebrow">Athlete 12</div><div className="h1">Admin</div></div>
+        <a className="btn ghost sm" href="/">Open app</a>
+      </div>
+      <OwnerStats />
+    </>,
   )
 }

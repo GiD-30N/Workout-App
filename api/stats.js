@@ -1,5 +1,4 @@
 // GET /api/stats — owner-only overview. Owner = the email(s) in ADMIN_EMAIL.
-//   ?check=1 → { admin: true|false } (any logged-in user)
 import { hasRedis, redis, userFromReq } from './_lib.js'
 
 const admins = () => String(process.env.ADMIN_EMAIL || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean)
@@ -27,8 +26,7 @@ export default async function handler(req, res) {
   if (!hasRedis()) return res.status(503).json({ error: 'not_configured' })
   const user = userFromReq(req)
   const isAdmin = !!user && admins().includes(String(user.email).toLowerCase())
-  if (req.query?.check) return res.json({ admin: isAdmin })
-  if (!isAdmin) return res.status(403).json({ error: 'not_admin' })
+  if (!isAdmin) return res.status(404).json({ error: 'not_found' })
 
   const now = Date.now()
   const userKeys = await scanKeys('user:*')

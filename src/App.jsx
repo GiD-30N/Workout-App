@@ -10,7 +10,8 @@ import Progress from './components/Progress'
 import Help from './components/Help'
 import Food from './components/Food'
 import Landing from './components/Landing'
-import { AuthScreen } from './components/Account'
+import { AuthScreen, AuthForm } from './components/Account'
+import { AdminPage } from './components/Owner'
 import { computeStats, unlockedBadges } from './lib/achievements'
 import { targets } from './lib/nutrition'
 import { syncLevels } from './lib/levels'
@@ -70,6 +71,8 @@ export default function App() {
 
   // An account is required. New visitors see the landing page first;
   // people with progress on this phone (or an expired login) go straight to sign-in.
+  if (window.location.pathname.replace(/\/+$/, '') === '/admin') return <AdminPage AuthForm={AuthForm} />
+
   if (!state.settings?.account?.token) {
     if (state.onboardedAt || state.settings?.account?.expired) return <AuthScreen mode="signup" />
     if (!authMode) return <Landing onSignup={() => setAuthMode('signup')} onLogin={() => setAuthMode('login')} />
