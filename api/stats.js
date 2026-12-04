@@ -1,13 +1,24 @@
-// Owner-only admin API. Owner = the email(s) in ADMIN_EMAIL. Everyone else gets 404.
+// Admin API. Everyone who isn't an admin gets 404.
+//   Master admin = the email(s) in ADMIN_EMAIL (Vercel). Can't be removed from here.
+//   Other admins = emails the master adds (Redis set 'admins'). They can view
+//   everything and delete normal users, but can't touch admins.
 //   GET               → overview, users, feedback
 //   GET ?user=<id>    → one user's details
 //   POST { action: 'deleteUser', id, confirm: email }
 //   POST { action: 'feedback', id, op: 'read' | 'unread' | 'delete' } · { action: 'feedback', op: 'readAll' }
+//   POST { action: 'addAdmin', email } · { action: 'removeAdmin', email }   (master only)
 import crypto from 'node:crypto'
-import { hasRedis, redis, userFromReq, body, deleteAccount } from './_lib.js'
+import { hasRedis, redis, userFromReq, body, deleteAccount, hashId } from './_lib.js'
 
-const admins = () => String(process.env.ADMIN_EMAIL || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean)
+const masters = () => String(process.env.ADMIN_EMAIL || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean)
 const DAY = 86400000
+const extraAdmins = async () => ((await redis(['SMEMBERS', 'admins'])) || []).map((e) => String(e).toLowerCase())
+async function roleOf(email) {
+  const e = String(email || '').toLowerCase()
+  if (!e) return null
+  if (masters().includes(e)) return 'master'
+  return (await extraAdmins()).includes(e) ? 'admin' : null
+}
 
 async function scanKeys(pattern) {
   let cursor = '0'
@@ -36,14 +47,28 @@ async function saveFeedback(list) {
 }
 const pickWorkout = (w) => ({ sessionId: w.sessionId, startedAt: w.startedAt, durationSec: w.durationSec, energy: w.energy, week: w.week })
 
+// Everyone with admin access, and whether they have an account yet
+async function adminList() {
+  const list = [...masters().map((email) => ({ email, role: 'master' })), ...(await extraAdmins()).filter((e) => !masters().includes(e)).map((email) => ({ email, role: 'admin' }))]
+  for (const a of list) {
+    a.id = hashId(a.email)
+    const u = JSON.parse((await redis(['GET', `user:${a.id}`])) || 'null')
+    a.hasAccount = !!u
+    a.joined = u?.createdAt || null
+  }
+  return list
+}
+
 const tally = (arr) => arr.reduce((m, k) => { m[k] = (m[k] || 0) + 1; return m }, {})
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   if (!hasRedis()) return res.status(503).json({ error: 'not_configured' })
   const user = userFromReq(req)
-  const isAdmin = !!user && admins().includes(String(user.email).toLowerCase())
-  if (!isAdmin) return res.status(404).json({ error: 'not_found' })
+  const myRole = user ? await roleOf(user.email) : null
+  if (!myRole) return res.status(404).json({ error: 'not_found' })
+  const me = String(user.email).toLowerCase()
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
   if (req.method === 'POST') {
     const b = body(req)
@@ -51,9 +76,21 @@ export default async function handler(req, res) {
       const u = JSON.parse((await redis(['GET', `user:${b.id}`])) || 'null')
       if (!u) return res.status(404).json({ error: 'no_user' })
       if (String(b.confirm || '').trim().toLowerCase() !== u.email) return res.status(400).json({ error: 'confirm_mismatch' })
-      if (u.email === String(user.email).toLowerCase()) return res.status(400).json({ error: 'cant_delete_self' })
+      if (u.email === me) return res.status(400).json({ error: 'cant_delete_self' })
+      const targetRole = await roleOf(u.email)
+      if (targetRole === 'master') return res.status(403).json({ error: 'cant_delete_master' })
+      if (targetRole === 'admin' && myRole !== 'master') return res.status(403).json({ error: 'master_only' })
+      if (targetRole === 'admin') await redis(['SREM', 'admins', u.email])
       await deleteAccount(b.id)
       return res.json({ ok: true })
+    }
+    if (b.action === 'addAdmin' || b.action === 'removeAdmin') {
+      if (myRole !== 'master') return res.status(403).json({ error: 'master_only' })
+      const email = String(b.email || '').trim().toLowerCase()
+      if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'bad_email' })
+      if (masters().includes(email)) return res.status(400).json({ error: 'is_master' })
+      await redis([b.action === 'addAdmin' ? 'SADD' : 'SREM', 'admins', email])
+      return res.json({ ok: true, admins: await adminList() })
     }
     if (b.action === 'feedback') {
       let list = await loadFeedback()
@@ -88,7 +125,8 @@ export default async function handler(req, res) {
   const allKeys = await scanKeys('user:*')
   const allUsers = await mget(allKeys)
   // admin accounts aren't athletes: leave them out of every number and list
-  const isAthlete = (u) => u && !admins().includes(String(u.email).toLowerCase())
+  const adminSet = [...masters(), ...(await extraAdmins())]
+  const isAthlete = (u) => u && !adminSet.includes(String(u.email).toLowerCase())
   const userKeys = allKeys.filter((_, i) => isAthlete(allUsers[i]))
   const users = allUsers.filter(isAthlete)
   const datas = (await mget(userKeys.map((k) => `athlete12:user:${k.slice(5)}`))).map((d) => d?.data || null)
@@ -126,5 +164,7 @@ export default async function handler(req, res) {
     recent: recent.slice(0, 100),
     feedback,
     unread: allFeedback.filter((f) => !f.read).length,
+    me: { email: me, role: myRole },
+    admins: await adminList(),
   })
 }

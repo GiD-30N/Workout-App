@@ -89,7 +89,7 @@ Users are stored as `user:<id>` with a scrypt-hashed password; codes are hashed 
 
 ## Owner stats & feedback
 
-Set `ADMIN_EMAIL` in Vercel to your login email (comma-separate several). That account can open **/admin** (e.g. `https://your-site.vercel.app/admin`) to see sign-ups, activity, schedules, and messages sent with **Help → Send feedback** (`api/feedback.js`, `api/stats.js`).
+Set `ADMIN_EMAIL` in Vercel to your login email (comma-separate several). That account is the **master admin** and can open **/admin**; it can also give other emails admin access from the Admins tab (they can view and delete normal users, not admins). It (e.g. `https://your-site.vercel.app/admin`) to see sign-ups, activity, schedules, and messages sent with **Help → Send feedback** (`api/feedback.js`, `api/stats.js`).
 
 ## Reminder notifications setup (one time)
 

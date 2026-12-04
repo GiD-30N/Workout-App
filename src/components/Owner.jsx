@@ -74,7 +74,7 @@ function UserDetail({ id, onBack, onDeleted }) {
   const del = async () => {
     setBusy(true); setErr('')
     try { await adminApi(state, 'POST', { action: 'deleteUser', id, confirm }); onDeleted() } catch (e) {
-      setErr({ confirm_mismatch: 'The email doesn’t match.', cant_delete_self: 'You can’t delete the admin account here.' }[e.message] || 'Couldn’t delete. Try again.')
+      setErr({ confirm_mismatch: 'The email doesn’t match.', cant_delete_self: 'You can’t delete your own account here.', cant_delete_master: 'The master admin can’t be deleted.', master_only: 'Only the master admin can delete an admin.' }[e.message] || 'Couldn’t delete. Try again.')
     } finally { setBusy(false) }
   }
   if (!u) return <div className="stack"><button className="btn ghost sm" onClick={onBack}>← Users</button><div className="muted small">{err || 'Loading…'}</div></div>
@@ -151,6 +151,56 @@ function FeedbackList({ items, onChange }) {
   )
 }
 
+// Admins: everyone with access. Only the master can add or remove.
+function AdminsTab({ d, setD, openUser }) {
+  const { state } = useStore()
+  const master = d.me?.role === 'master'
+  const [email, setEmail] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const act = async (action, em) => {
+    setBusy(true); setMsg('')
+    try {
+      const j = await adminApi(state, 'POST', { action, email: em })
+      setD({ ...d, admins: j.admins }); setEmail('')
+      setMsg(action === 'addAdmin' ? `${em} can now open /admin (after they sign up or log in with that email).` : `${em} no longer has admin access.`)
+    } catch (e) { setMsg({ bad_email: 'That email doesn’t look right.', is_master: 'That’s the master admin.', master_only: 'Only the master admin can do this.' }[e.message] || 'Something went wrong.') } finally { setBusy(false) }
+  }
+  return (
+    <div className="stack">
+      <div className="muted small">You’re signed in as <b>{d.me?.email}</b> · {master ? 'Master admin' : 'Admin'}</div>
+      <div className="card" style={{ padding: '4px 14px' }}>
+        <div className="list">
+          {d.admins.map((a) => (
+            <div className="li" key={a.email} style={{ alignItems: 'flex-start', gap: 8 }}>
+              <div className="grow" style={{ minWidth: 0 }}>
+                <div className="small" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.email}{a.email === d.me?.email ? ' (you)' : ''}</div>
+                <div className="muted tiny">{a.hasAccount ? `Account since ${fmtDateTime(a.joined)}` : 'No account yet'}</div>
+                {master && a.role !== 'master' && (
+                  <div className="row" style={{ gap: 6, marginTop: 6 }}>
+                    <button className="btn ghost sm" disabled={busy} onClick={() => act('removeAdmin', a.email)}>Remove access</button>
+                    {a.hasAccount && <button className="btn ghost sm" style={{ color: '#ff5c5c' }} onClick={() => openUser(a.id)}>Delete account…</button>}
+                  </div>
+                )}
+              </div>
+              <span className="chip" style={a.role === 'master' ? { background: 'var(--accent)', color: 'var(--accent-ink)', borderColor: 'var(--accent)' } : undefined}>{a.role === 'master' ? 'Master' : 'Admin'}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      {master ? (
+        <div className="card tight stack">
+          <div className="h3">Add an admin</div>
+          <input className="input" type="email" placeholder="Their email" autoCapitalize="off" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <button className="btn primary block" disabled={busy || !email.includes('@')} onClick={() => act('addAdmin', email.trim())}>Give admin access</button>
+          <div className="muted tiny">Admins can see stats, users and feedback, and delete normal users. They can’t add or remove admins. The master admin is set in Vercel (ADMIN_EMAIL) and can’t be removed here.</div>
+        </div>
+      ) : <div className="muted tiny">Only the master admin can add or remove admins.</div>}
+      {msg && <div className="small accent">{msg}</div>}
+    </div>
+  )
+}
+
 // Owner-only dashboard
 export function OwnerStats() {
   const { state } = useStore()
@@ -168,8 +218,9 @@ export function OwnerStats() {
     <div className="stack">
       <div className="seg">
         <button className={tab === 'stats' ? 'on' : ''} onClick={() => setTab('stats')}>Stats</button>
-        <button className={tab === 'users' ? 'on' : ''} onClick={() => setTab('users')}>Users ({d.users})</button>
+        <button className={tab === 'users' ? 'on' : ''} onClick={() => setTab('users')}>Users</button>
         <button className={tab === 'fb' ? 'on' : ''} onClick={() => setTab('fb')}>Feedback{d.unread ? ` (${d.unread})` : ''}</button>
+        <button className={tab === 'admins' ? 'on' : ''} onClick={() => setTab('admins')}>Admins</button>
       </div>
       {note && <div className="small accent">{note}</div>}
       {tab === 'stats' && (
@@ -204,6 +255,7 @@ export function OwnerStats() {
           </div>
         </div>
       )}
+      {tab === 'admins' && <AdminsTab d={d} setD={setD} openUser={(id) => { setNote(''); setUserId(id) }} />}
       {tab === 'fb' && <FeedbackList items={d.feedback} onChange={(feedback, unread) => setD({ ...d, feedback, unread })} />}
     </div>
   )
