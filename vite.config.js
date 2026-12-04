@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // two pages: the app (/) and the owner dashboard (/admin)
+  build: { rollupOptions: { input: { main: 'index.html', admin: 'admin/index.html' } } },
   plugins: [
     react(),
     VitePWA({
