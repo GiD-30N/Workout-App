@@ -119,13 +119,15 @@ export function OwnerStats() {
 // /admin — a separate page, not linked anywhere in the app.
 // Log in with the owner account; anyone else just sees "Page not found".
 export function AdminPage({ AuthForm }) {
-  const { state } = useStore()
+  const { state, replaceAll } = useStore()
+  const email = state.settings?.account?.email
   const token = state.settings?.account?.token
   const [allowed, setAllowed] = useState(null)
   useEffect(() => {
     if (!token) return
     fetch('/api/stats', { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => setAllowed(r.ok)).catch(() => setAllowed(false))
+      .then((r) => setAllowed(r.ok ? true : r.status === 404 || r.status === 403 ? false : `error ${r.status}`))
+      .catch(() => setAllowed('offline'))
   }, [token])
 
   const wrap = (children) => (
@@ -139,10 +141,15 @@ export function AdminPage({ AuthForm }) {
   )
   if (!token) return wrap(<AuthForm initial="login" admin />)
   if (allowed === null) return wrap(<div className="muted small">Loading…</div>)
-  if (!allowed) return wrap(
-    <div style={{ textAlign: 'center', paddingTop: 80 }}>
-      <div className="h1">Page not found</div>
-      <a className="btn" style={{ marginTop: 16, display: 'inline-flex' }} href="/">Go to the app</a>
+  if (allowed !== true) return wrap(
+    <div style={{ textAlign: 'center', paddingTop: 60 }}>
+      <div className="h1">{allowed === false ? 'Page not found' : 'Couldn’t load'}</div>
+      {allowed !== false && <p className="muted small">{allowed === 'offline' ? 'Check your internet and refresh.' : `The server had a problem (${allowed}). Try again in a minute.`}</p>}
+      <p className="muted small" style={{ marginTop: 14 }}>Signed in as <b>{email}</b></p>
+      <div className="row" style={{ justifyContent: 'center', marginTop: 8 }}>
+        <button className="btn" onClick={() => replaceAll({})}>Use another account</button>
+        <a className="btn ghost" href="/">Go to the app</a>
+      </div>
     </div>,
   )
   return wrap(
