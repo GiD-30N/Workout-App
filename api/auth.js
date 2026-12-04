@@ -20,7 +20,7 @@ async function sendEmail(to, code) {
     method: 'POST',
     headers: { 'api-key': process.env.BREVO_API_KEY, 'Content-Type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({
-      sender: { email: process.env.MAIL_FROM, name: 'Athlete 12' },
+      sender: { email: (process.env.MAIL_FROM.match(/[^<\s]+@[^>\s]+/) || [process.env.MAIL_FROM])[0].trim(), name: 'Athlete 12' },
       to: [{ email: to }],
       subject: `${code} is your Athlete 12 code`,
       htmlContent: html,

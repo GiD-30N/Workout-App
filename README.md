@@ -80,7 +80,7 @@ Login sends a 6-digit code by email through [Brevo](https://www.brevo.com) (free
 2. Brevo → **SMTP & API** → **API keys** → create a key.
 3. Vercel → project → **Settings → Environment Variables**:
    - `BREVO_API_KEY` = the key
-   - `MAIL_FROM` = `Athlete 12 <your-verified@email.com>`
+   - `MAIL_FROM` = your verified sender address, e.g. `athlete12app@gmail.com`
    - (optional) `AUTH_SECRET` = any long random text, used to sign login tokens
 4. Redeploy.
 
