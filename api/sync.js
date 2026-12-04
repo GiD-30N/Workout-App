@@ -15,6 +15,8 @@ export default async function handler(req, res) {
     const b = req.method === 'POST' ? body(req) : {}
     const code = req.method === 'GET' ? req.query?.code : b.code
     if (String(req.headers.authorization || '').length > 10 && !user) return res.status(401).json({ error: 'signed_out' })
+    // deleted accounts are signed out everywhere
+    if (user && !Number(await redis(['EXISTS', `user:${user.sub}`]))) return res.status(401).json({ error: 'signed_out' })
     let key
     if (user) key = `athlete12:user:${user.sub}`
     else if (validCode(code)) key = `athlete12:${code}`

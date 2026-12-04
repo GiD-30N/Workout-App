@@ -3,6 +3,7 @@ import { useStore } from '../lib/store'
 import { authApi, pullAccount, pushAccount, hasProgress, authErrorText } from '../lib/sync'
 import { fmtDateTime } from '../lib/date'
 import { disablePush } from '../lib/push'
+import { listPhotos, deletePhoto } from '../lib/photos'
 import Icon3D from './Icons3D'
 
 function PasswordInput({ value, onChange, placeholder = 'Password', autoComplete = 'current-password' }) {
@@ -194,10 +195,41 @@ function logOut(state, replaceAll) {
 }
 
 // Account card content for Help
+// Delete my account: needs the password, removes everything from the server and this phone
+function DeleteAccount({ acc, replaceAll, onCancel }) {
+  const [pw, setPw] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const go = async () => {
+    setBusy(true); setErr('')
+    try {
+      const r = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${acc.token}` }, body: JSON.stringify({ action: 'delete', email: acc.email, password: pw }) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(j.error || 'failed')
+      try { for (const ph of await listPhotos(acc.email)) await deletePhoto(ph.id) } catch { /* no photos */ }
+      disablePush().catch(() => {})
+      replaceAll({})
+      window.scrollTo(0, 0)
+    } catch (e) { setErr(authErrorText(e)) } finally { setBusy(false) }
+  }
+  return (
+    <div className="card tight stack" style={{ borderColor: 'rgba(255,92,92,.5)' }}>
+      <div className="small"><b>Delete your account?</b> Your progress, tests and photos are deleted for good. This can’t be undone.</div>
+      <PasswordInput value={pw} onChange={setPw} placeholder="Enter your password" />
+      {err && <div className="small" style={{ color: '#ff5c5c' }}>{err}</div>}
+      <div className="row">
+        <button className="btn block" style={{ background: '#ff5c5c', color: '#1a0303', borderColor: '#ff5c5c' }} disabled={busy || !pw} onClick={go}>{busy ? 'Deleting…' : 'Delete forever'}</button>
+        <button className="btn ghost block" onClick={onCancel}>Cancel</button>
+      </div>
+    </div>
+  )
+}
+
 export function AccountPanel() {
   const { state, replaceAll } = useStore()
   const acc = state.settings?.account
   const [confirm, setConfirm] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   if (!acc?.token) return null
   return (
     <div className="stack">
@@ -208,8 +240,13 @@ export function AccountPanel() {
           <div className="muted tiny">Your progress saves automatically.</div>
         </div>
       </div>
-      {!confirm ? (
-        <button className="btn block" style={{ color: 'var(--orange)' }} onClick={() => setConfirm(true)}>Log out</button>
+      {deleting ? (
+        <DeleteAccount acc={acc} replaceAll={replaceAll} onCancel={() => setDeleting(false)} />
+      ) : !confirm ? (
+        <>
+          <button className="btn block" style={{ color: 'var(--orange)' }} onClick={() => setConfirm(true)}>Log out</button>
+          <button className="muted tiny" style={{ background: 'none', border: 0, padding: 4, alignSelf: 'center' }} onClick={() => setDeleting(true)}>Delete account</button>
+        </>
       ) : (
         <div className="stack">
           <div className="small"><b>Log out?</b> Log back in any time to pick up where you left off.</div>

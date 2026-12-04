@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store'
 import { fmtDateTime } from '../lib/date'
 import { GOALS } from '../lib/profile'
+import { SESSIONS } from '../data/sessions'
+import { METRICS } from '../data/tests'
 
 const authHeader = (state) => (state.settings?.account?.token ? { Authorization: `Bearer ${state.settings.account.token}` } : {})
 
@@ -49,26 +51,127 @@ const Bars = ({ title, data }) => {
   )
 }
 
+const adminApi = async (state, method, payload, query = '') => {
+  const r = await fetch(`/api/stats${query}`, {
+    method, headers: { 'Content-Type': 'application/json', ...authHeader(state) },
+    body: method === 'POST' ? JSON.stringify(payload) : undefined,
+  })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.error || `http_${r.status}`)
+  return j
+}
+const LEVEL = { new: 'New to training', some: 'Some experience', fit: 'Already fit' }
+const mins = (s) => (s ? `${Math.round(s / 60)} min` : '')
+
+function UserDetail({ id, onBack, onDeleted }) {
+  const { state } = useStore()
+  const [u, setU] = useState(null)
+  const [err, setErr] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { adminApi(state, 'GET', null, `?user=${id}`).then(setU).catch(() => setErr('Couldn’t load this user.')) }, [id])
+  const del = async () => {
+    setBusy(true); setErr('')
+    try { await adminApi(state, 'POST', { action: 'deleteUser', id, confirm }); onDeleted() } catch (e) {
+      setErr({ confirm_mismatch: 'The email doesn’t match.', cant_delete_self: 'You can’t delete the admin account here.' }[e.message] || 'Couldn’t delete. Try again.')
+    } finally { setBusy(false) }
+  }
+  if (!u) return <div className="stack"><button className="btn ghost sm" onClick={onBack}>← Users</button><div className="muted small">{err || 'Loading…'}</div></div>
+  const p = u.profile || {}
+  const d0 = u.tests?.d0 || {}
+  const rows = [
+    ['Name', p.name], ['Sex', p.sex], ['Age', p.age], ['Weight', p.weightKg && `${p.weightKg} kg`], ['Height', p.heightCm && `${p.heightCm} cm`],
+    ['Goal', GOALS.find((g) => g.id === p.goal)?.label], ['Level', LEVEL[p.level]], ['Days a week', p.days || '6 (default)'],
+    ['Start date', u.startDate], ['Joined', u.joined && fmtDateTime(u.joined)], ['Last saved', u.lastSaved && fmtDateTime(u.lastSaved)],
+  ].filter(([, v]) => v)
+  return (
+    <div className="stack">
+      <button className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={onBack}>← Users</button>
+      <div><div className="h2" style={{ wordBreak: 'break-all' }}>{u.email}</div><div className="muted small">{u.workouts - u.matches} workouts · {u.matches} matches{u.onboarded ? '' : ' · setup not finished'}</div></div>
+      <div className="card" style={{ padding: '4px 14px' }}>
+        <div className="list">{rows.map(([k, v]) => <div className="li small" key={k}><span className="muted grow">{k}</span><span>{v}</span></div>)}</div>
+      </div>
+      <div className="card tight">
+        <div className="h3" style={{ marginBottom: 6 }}>Day 0 test</div>
+        {Object.keys(d0).filter((k) => k !== '_at').length ? METRICS.filter((t) => d0[t.id] != null && d0[t.id] !== '').map((t) => (
+          <div className="row between small" key={t.id}><span className="muted">{t.label}</span><span>{d0[t.id]} {t.unit || ''}</span></div>
+        )) : <div className="muted small">Not done yet.</div>}
+      </div>
+      <div className="card tight">
+        <div className="h3" style={{ marginBottom: 6 }}>Recent workouts</div>
+        {u.recent.length ? u.recent.map((w, i) => (
+          <div className="row between small" key={i} style={{ padding: '3px 0' }}>
+            <span>{SESSIONS[w.sessionId]?.title || (w.sessionId === 'match' ? 'Football match' : w.sessionId === 'test' ? 'Fitness test' : w.sessionId)}</span>
+            <span className="muted">{fmtDateTime(w.startedAt)}{w.durationSec ? ` · ${mins(w.durationSec)}` : ''}</span>
+          </div>
+        )) : <div className="muted small">No workouts yet.</div>}
+      </div>
+      {!asking ? (
+        <button className="btn block" style={{ color: '#ff5c5c', borderColor: 'rgba(255,92,92,.4)' }} onClick={() => setAsking(true)}>Delete this user</button>
+      ) : (
+        <div className="card tight stack" style={{ borderColor: 'rgba(255,92,92,.5)' }}>
+          <div className="small"><b>Delete {u.email}?</b> Their account and all saved progress are removed for good. This can’t be undone.</div>
+          <input className="input" placeholder="Type their email to confirm" autoCapitalize="off" autoCorrect="off" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          <div className="row">
+            <button className="btn block" style={{ background: '#ff5c5c', color: '#1a0303', borderColor: '#ff5c5c' }} disabled={busy || confirm.trim().toLowerCase() !== u.email} onClick={del}>{busy ? 'Deleting…' : 'Delete forever'}</button>
+            <button className="btn ghost block" onClick={() => { setAsking(false); setConfirm('') }}>Cancel</button>
+          </div>
+        </div>
+      )}
+      {err && <div className="small" style={{ color: '#ff5c5c' }}>{err}</div>}
+    </div>
+  )
+}
+
+function FeedbackList({ items, onChange }) {
+  const { state } = useStore()
+  const act = async (payload) => {
+    try { const j = await adminApi(state, 'POST', { action: 'feedback', ...payload }); onChange(j.feedback, j.unread) } catch { /* keep list */ }
+  }
+  const unread = items.filter((f) => !f.read).length
+  return (
+    <div className="stack">
+      {unread > 0 && <button className="btn ghost sm" style={{ alignSelf: 'flex-end' }} onClick={() => act({ op: 'readAll' })}>Mark all as read</button>}
+      {items.map((f) => (
+        <div className="card tight" key={f.id} style={{ opacity: f.read ? 0.6 : 1, borderColor: f.read ? undefined : 'var(--accent)' }}>
+          <div className="row between" style={{ marginBottom: 4 }}>
+            <span className="muted tiny">{f.email || 'Not logged in'} · {fmtDateTime(f.at)}</span>
+            {!f.read && <span className="chip accent tiny">New</span>}
+          </div>
+          <div className="small" style={{ whiteSpace: 'pre-wrap' }}>{f.message}</div>
+          <div className="row" style={{ marginTop: 8, gap: 6 }}>
+            <button className="btn ghost sm" onClick={() => act({ id: f.id, op: f.read ? 'unread' : 'read' })}>{f.read ? 'Mark unread' : 'Mark read'}</button>
+            <button className="btn ghost sm" style={{ color: '#ff5c5c' }} onClick={() => act({ id: f.id, op: 'delete' })}>Delete</button>
+          </div>
+        </div>
+      ))}
+      {!items.length && <div className="muted small">No feedback yet.</div>}
+    </div>
+  )
+}
+
 // Owner-only dashboard
 export function OwnerStats() {
   const { state } = useStore()
   const [d, setD] = useState(null)
   const [err, setErr] = useState('')
   const [tab, setTab] = useState('stats')
-  useEffect(() => {
-    fetch('/api/stats', { headers: authHeader(state) })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then(setD).catch(() => setErr('Couldn’t load stats.'))
-  }, [])
+  const [userId, setUserId] = useState(null)
+  const [note, setNote] = useState('')
+  const load = () => adminApi(state, 'GET').then(setD).catch(() => setErr('Couldn’t load stats.'))
+  useEffect(() => { load() }, [])
   if (err) return <div className="small" style={{ color: 'var(--orange)' }}>{err}</div>
   if (!d) return <div className="muted small">Loading…</div>
+  if (userId) return <UserDetail id={userId} onBack={() => setUserId(null)} onDeleted={() => { setUserId(null); setNote('User deleted.'); load() }} />
   return (
     <div className="stack">
       <div className="seg">
         <button className={tab === 'stats' ? 'on' : ''} onClick={() => setTab('stats')}>Stats</button>
-        <button className={tab === 'users' ? 'on' : ''} onClick={() => setTab('users')}>Users</button>
-        <button className={tab === 'fb' ? 'on' : ''} onClick={() => setTab('fb')}>Feedback ({d.feedback.length})</button>
+        <button className={tab === 'users' ? 'on' : ''} onClick={() => setTab('users')}>Users ({d.users})</button>
+        <button className={tab === 'fb' ? 'on' : ''} onClick={() => setTab('fb')}>Feedback{d.unread ? ` (${d.unread})` : ''}</button>
       </div>
+      {note && <div className="small accent">{note}</div>}
       {tab === 'stats' && (
         <>
           <div className="feature-grid">
@@ -77,41 +180,31 @@ export function OwnerStats() {
             <Stat n={d.active7} label="trained this week" />
             <Stat n={d.workouts7} label="workouts this week" />
             <Stat n={d.tested} label="did Day 0 test" />
-            <Stat n={d.pushSubs} label="notifications on" />
+            <Stat n={d.unread} label="unread feedback" />
           </div>
           <Bars title="Training days" data={d.days} />
           <Bars title="Fitness level" data={d.levels} />
           <Bars title="Goal" data={Object.fromEntries(Object.entries(d.goals).map(([k, v]) => [GOALS.find((g) => g.id === k)?.label || k, v]))} />
-          <div className="muted tiny">{d.workoutsTotal} workouts logged in total · {d.onboarded} finished setup.</div>
+          <div className="muted tiny">{d.workoutsTotal} workouts logged in total · {d.onboarded} finished setup · {d.pushSubs} with notifications on.</div>
         </>
       )}
       {tab === 'users' && (
         <div className="card" style={{ padding: '4px 14px' }}>
           <div className="list">
             {d.recent.map((u) => (
-              <div className="li" key={u.email} style={{ alignItems: 'flex-start' }}>
+              <button className="li" key={u.id} onClick={() => { setNote(''); setUserId(u.id) }} style={{ width: '100%', textAlign: 'left', background: 'none', border: 0, color: 'inherit', alignItems: 'flex-start' }}>
                 <div className="grow" style={{ minWidth: 0 }}>
                   <div className="small" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.email}</div>
                   <div className="muted tiny">Joined {u.joined ? fmtDateTime(u.joined) : '—'}{u.last ? ` · last workout ${fmtDateTime(u.last)}` : ''}</div>
                 </div>
                 <span className="chip">{u.workouts}</span>
-              </div>
+              </button>
             ))}
             {!d.recent.length && <div className="muted small" style={{ padding: 10 }}>No accounts yet.</div>}
           </div>
         </div>
       )}
-      {tab === 'fb' && (
-        <div className="stack">
-          {d.feedback.map((f, i) => (
-            <div className="card tight" key={i}>
-              <div className="small" style={{ whiteSpace: 'pre-wrap' }}>{f.message}</div>
-              <div className="muted tiny" style={{ marginTop: 6 }}>{f.email || 'Not logged in'} · {fmtDateTime(f.at)}</div>
-            </div>
-          ))}
-          {!d.feedback.length && <div className="muted small">No feedback yet.</div>}
-        </div>
-      )}
+      {tab === 'fb' && <FeedbackList items={d.feedback} onChange={(feedback, unread) => setD({ ...d, feedback, unread })} />}
     </div>
   )
 }

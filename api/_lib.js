@@ -42,3 +42,12 @@ export async function allow(key, limit, seconds) {
   if (n === 1) await redis(['EXPIRE', `rl:${key}`, seconds])
   return n <= limit
 }
+
+// Remove an account and everything saved for it (progress, codes, notifications)
+export async function deleteAccount(id) {
+  await redis(['DEL', `user:${id}`, `athlete12:user:${id}`, `otp:verify:${id}`, `otp:reset:${id}`])
+  const subs = (await redis(['HGETALL', 'push:subs'])) || []
+  for (let i = 0; i < subs.length; i += 2) {
+    try { if (JSON.parse(subs[i + 1]).uid === id) await redis(['HDEL', 'push:subs', subs[i]]) } catch { /* skip */ }
+  }
+}

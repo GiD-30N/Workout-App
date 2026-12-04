@@ -6,13 +6,14 @@
 //   POST { action: 'resend', email, purpose }        → new code ('verify' | 'reset')
 //   POST { action: 'forgot', email }                 → emails a reset code
 //   POST { action: 'reset',  email, code, password } → new password      { token, email }
+//   POST { action: 'delete', email, password } + login token → deletes the account and its data
 // Email: GMAIL_USER + GMAIL_APP_PASSWORD (sends through Google).
 // Until those are set, sign-up works without the email code and password
 // reset is unavailable; codes switch on automatically once email is set up.
 import crypto from 'node:crypto'
 import nodemailer from 'nodemailer'
 import { promisify } from 'node:util'
-import { redis, hasRedis, body, ipOf, signToken, hashId, allow } from './_lib.js'
+import { redis, hasRedis, body, ipOf, signToken, hashId, allow, userFromReq, deleteAccount } from './_lib.js'
 
 const scrypt = promisify(crypto.scrypt)
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -157,6 +158,15 @@ export default async function handler(req, res) {
         await consumeCode(id, email, b.code, 'reset')
         await putUser(id, { ...user, pw: await hashPassword(b.password), verified: true })
         return res.json(tokenFor(id, email))
+      }
+      case 'delete': {
+        const me = userFromReq(req)
+        if (!me || me.sub !== id) return res.status(401).json({ error: 'signed_out' })
+        if (!(await allow(`del:${id}`, 5, 900))) return res.status(429).json({ error: 'too_many_logins' })
+        const user = await getUser(id)
+        if (!user || !(await checkPassword(String(b.password || ''), user.pw))) return res.status(401).json({ error: 'bad_password' })
+        await deleteAccount(id)
+        return res.json({ ok: true })
       }
       default:
         return res.status(400).json({ error: 'bad_action' })

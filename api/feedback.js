@@ -1,4 +1,5 @@
 // POST { message, page } → saves feedback for the app owner (see /api/stats).
+import crypto from 'node:crypto'
 import { hasRedis, redis, body, ipOf, allow, userFromReq } from './_lib.js'
 
 export default async function handler(req, res) {
@@ -10,6 +11,8 @@ export default async function handler(req, res) {
   if (!(await allow(`fb:${ipOf(req)}`, 10, 3600))) return res.status(429).json({ error: 'too_many' })
   const user = userFromReq(req)
   const item = {
+    id: crypto.randomBytes(6).toString('hex'),
+    read: false,
     at: new Date().toISOString(),
     email: user?.email || null,
     message,
