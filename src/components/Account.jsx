@@ -19,8 +19,8 @@ function PasswordInput({ value, onChange, placeholder = 'Password', autoComplete
 }
 
 const CodeInput = ({ value, onChange }) => (
-  <input className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit code" value={value}
-    onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))} style={{ fontSize: 24, letterSpacing: 8, textAlign: 'center' }} />
+  <input className="input" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={value}
+    onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))} style={{ fontSize: 24, letterSpacing: 8, textAlign: 'center' }} />
 )
 
 const Link = ({ children, onClick }) => (

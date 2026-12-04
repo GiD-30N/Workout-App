@@ -15,6 +15,7 @@ import crypto from 'node:crypto'
 import nodemailer from 'nodemailer'
 import { promisify } from 'node:util'
 import { redis, hasRedis, body, ipOf, signToken, hashId, allow, userFromReq, deleteAccount } from './_lib.js'
+import { codeEmail } from './_email.js'
 
 const scrypt = promisify(crypto.scrypt)
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -40,22 +41,9 @@ const getUser = async (id) => JSON.parse((await redis(['GET', `user:${id}`])) ||
 const putUser = (id, u) => redis(['SET', `user:${id}`, JSON.stringify(u)])
 const tokenFor = (id, email) => ({ token: signToken({ sub: id, email, exp: Date.now() + 180 * DAY }), email })
 
-const TEXT = {
-  verify: { subject: (c) => `${c} is your Athlete 12 confirmation code`, line: 'Confirm your email with this code:' },
-  reset: { subject: (c) => `${c} is your Athlete 12 password reset code`, line: 'Use this code to set a new password:' },
-}
-
 async function sendEmail(to, code, purpose) {
-  const t = TEXT[purpose]
-  const html = `
-  <div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;background:#0b0e13;color:#eef2f6;border-radius:16px">
-    <div style="font-size:13px;letter-spacing:2px;color:#c6ff3d;font-weight:bold">ATHLETE 12</div>
-    <p style="font-size:16px">${t.line}</p>
-    <div style="font-size:38px;font-weight:bold;letter-spacing:8px;color:#c6ff3d">${code}</div>
-    <p style="font-size:13px;color:#8d99a8">It expires in 10 minutes. If you didn't ask for it, you can ignore this email.</p>
-  </div>`
-  const subject = t.subject(code)
-  const text = `${t.line} ${code} (expires in 10 minutes)`
+  const site = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')
+  const { subject, html, text } = codeEmail(code, purpose, site)
   if (emailjsReady()) {
     // EmailJS template: To = {{to_email}}, Subject = {{subject}}, Content = {{{message_html}}}
     const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
