@@ -5,7 +5,7 @@ import { ymd } from '../lib/date'
 import { Icon, Md, Sheet } from './ui'
 import Icon3D from './Icons3D'
 import { IPhoneTimerSetup } from './IPhoneTimer'
-import { Reminders, CloudBackup } from './Cloud'
+import { Reminders } from './Cloud'
 import ProfileForm from './ProfileForm'
 import { AccountPanel } from './Account'
 
@@ -91,6 +91,9 @@ export default function Help({ guideId, setGuideId, onReplay }) {
         ))}
       </div>
 
+      <div className="section-title"><span className="h2">Account</span></div>
+      <div className="card"><AccountPanel /></div>
+
       <div className="section-title"><span className="h2">iPhone lock-screen timer</span></div>
       <button className="card tap" onClick={() => setSetup(true)}>
         <div className="row">
@@ -104,18 +107,6 @@ export default function Help({ guideId, setGuideId, onReplay }) {
       </button>
       {setup && <Sheet onClose={() => setSetup(false)}><IPhoneTimerSetup /></Sheet>}
 
-      <div className="section-title"><span className="h2">Account</span></div>
-      <button className="card tap" onClick={() => setSheet('account')}>
-        <div className="row">
-          <Icon3D name="phone" size={42} />
-          <div className="grow">
-            <div className="h3">{state.settings?.account?.token ? state.settings.account.email : 'Log in with email'}</div>
-            <div className="muted small">{state.settings?.account?.token ? 'Backing up automatically' : 'Save your progress and use it on any phone'}</div>
-          </div>
-          <Icon name="chevron" size={18} />
-        </div>
-      </button>
-      {sheet === 'account' && <Sheet onClose={() => setSheet(null)}><AccountPanel /></Sheet>}
 
       <div className="section-title"><span className="h2">Your profile</span></div>
       <button className="card tap" onClick={() => setSheet('profile')}>
@@ -142,19 +133,8 @@ export default function Help({ guideId, setGuideId, onReplay }) {
             <Icon name="chevron" size={18} />
           </div>
         </button>
-        <button className="card tap" onClick={() => setSheet('cloud')}>
-          <div className="row">
-            <Icon3D name="help" size={42} />
-            <div className="grow">
-              <div className="h3">Passphrase backup</div>
-              <div className="muted small">{state.settings?.syncCode ? 'On · backs up automatically' : 'Older option — logging in with email is easier'}</div>
-            </div>
-            <Icon name="chevron" size={18} />
-          </div>
-        </button>
       </div>
       {sheet === 'rem' && <Sheet onClose={() => setSheet(null)}><Reminders /></Sheet>}
-      {sheet === 'cloud' && <Sheet onClose={() => setSheet(null)}><CloudBackup /></Sheet>}
 
       <div className="section-title"><span className="h2">Your data</span></div>
       <div className="card stack">

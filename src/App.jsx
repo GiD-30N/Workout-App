@@ -10,8 +10,7 @@ import Progress from './components/Progress'
 import Help from './components/Help'
 import Food from './components/Food'
 import Landing from './components/Landing'
-import { LoginForm } from './components/Account'
-import { Sheet } from './components/ui'
+import { AuthScreen } from './components/Account'
 import { computeStats, unlockedBadges } from './lib/achievements'
 import { targets } from './lib/nutrition'
 import { syncLevels } from './lib/levels'
@@ -58,8 +57,7 @@ export default function App() {
   const [replay, setReplay] = useState(false)
   const [libId, setLibId] = useState(null)
   const [guideId, setGuideId] = useState(null)
-  const [landing, setLanding] = useState(true)
-  const [login, setLogin] = useState(false)
+  const [authMode, setAuthMode] = useState(null)
 
   useEffect(() => { window.scrollTo(0, 0) }, [tab, inWorkout, guideId])
 
@@ -70,19 +68,12 @@ export default function App() {
     if (ymd(new Date(lastWorkout.endedAt)) === ymd(new Date())) markDoneToday(ymd(new Date()))
   }, [lastWorkout?.endedAt, state.settings?.push?.on])
 
-  if (!state.onboardedAt && landing && !replay) {
-    return (
-      <>
-        <Landing onStart={() => setLanding(false)} onLogin={() => setLogin(true)} />
-        {login && (
-          <Sheet onClose={() => setLogin(false)}>
-            <div className="h2" style={{ marginBottom: 6 }}>Log in</div>
-            <p className="muted small">Enter your email and we’ll send you a 6-digit code.</p>
-            <LoginForm onDone={() => { setLogin(false); setLanding(false) }} />
-          </Sheet>
-        )}
-      </>
-    )
+  // An account is required. New visitors see the landing page first;
+  // people with progress on this phone (or an expired login) go straight to sign-in.
+  if (!state.settings?.account?.token) {
+    if (state.onboardedAt || state.settings?.account?.expired) return <AuthScreen mode="gate" />
+    if (!authMode) return <Landing onStart={() => setAuthMode('new')} onLogin={() => setAuthMode('login')} />
+    return <AuthScreen mode={authMode} onBack={() => setAuthMode(null)} />
   }
 
   if (!state.onboardedAt || replay) {

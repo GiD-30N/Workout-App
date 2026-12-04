@@ -3,9 +3,6 @@ import { useStore } from '../lib/store'
 import { nextMonday, ymd, parseYmd, fmtDate } from '../lib/date'
 import { Icon } from './ui'
 import Icon3D from './Icons3D'
-import { Sheet } from './ui'
-import { RestoreForm } from './Cloud'
-import { LoginForm } from './Account'
 import ProfileForm from './ProfileForm'
 
 const WEEK = [
@@ -37,7 +34,6 @@ export default function Onboarding({ onDone, replay = false }) {
   const monday = ymd(nextMonday())
   const [choice, setChoice] = useState(state.startDate ? 'keep' : today === monday ? 'today' : 'monday')
   const [custom, setCustom] = useState(state.startDate || today)
-  const [restoring, setRestoring] = useState(false)
 
   const startFor = () => ({ keep: state.startDate, today, monday, custom })[choice]
 
@@ -55,11 +51,6 @@ export default function Onboarding({ onDone, replay = false }) {
       <Feature ic={<Icon3D name="dumbbell" size={42} />} title="Starts at your level">A quick fitness test picks your starting version of every core exercise — then it gets harder as you get stronger.</Feature>
       <Feature ic={<Icon3D name="bolt" size={42} />} title="Athletic, not just big">Sprints, agility, jumps and match-fitness intervals for any sport.</Feature>
       <Feature ic={<Icon3D name="stopwatch" size={42} />} title="Everything tracked">Start date, every workout’s start and end time, rest timers and every time you open the app.</Feature>
-      {!replay && (
-        <button className="card tap" style={{ marginTop: 10 }} onClick={() => setRestoring(true)}>
-          <div className="row"><Icon3D name="phone" size={34} /><div className="grow"><div className="h3">Used Athlete 12 before?</div><div className="muted small">Log in to get your data back</div></div></div>
-        </button>
-      )}
     </>,
     <>
       <div className="eyebrow">About you</div>
@@ -166,17 +157,6 @@ export default function Onboarding({ onDone, replay = false }) {
 
   return (
     <div className="onb">
-      {restoring && (
-        <Sheet onClose={() => setRestoring(false)}>
-          <div className="h2" style={{ marginBottom: 6 }}>Log in</div>
-          <p className="muted small">Use the email you signed up with. Everything comes back: start date, workouts, tests, levels, weights and food log.</p>
-          <LoginForm onDone={() => { setRestoring(false); onDone() }} />
-          <details style={{ marginTop: 16 }}>
-            <summary className="muted small">I used a backup passphrase instead</summary>
-            <div style={{ marginTop: 10 }}><RestoreForm onRestored={() => { setRestoring(false); onDone() }} /></div>
-          </details>
-        </Sheet>
-      )}
       <div className="row">
         <div className="dots grow">{slides.map((_, k) => <i key={k} className={k <= i ? 'on' : ''} />)}</div>
         {replay ? (

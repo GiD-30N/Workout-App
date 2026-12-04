@@ -3,6 +3,8 @@ import { useStore } from '../lib/store'
 import { sendCode, verifyCode, pullAccount, pushAccount, hasProgress, authErrorText } from '../lib/sync'
 import { fmtDateTime } from '../lib/date'
 import Icon3D from './Icons3D'
+import { listPhotos, deletePhoto } from '../lib/photos'
+import { disablePush } from '../lib/push'
 
 // Email → 6-digit code → logged in. After login, the account's data and the
 // phone's data are reconciled (never overwritten without asking).
@@ -90,43 +92,92 @@ export function LoginForm({ onDone }) {
   )
 }
 
+// Full-screen sign-in. An account is required to use the app.
+export function AuthScreen({ mode = 'new', onBack }) {
+  const { state } = useStore()
+  const expired = state.settings?.account?.expired
+  const copy = {
+    new: ['Create your account', 'Your account keeps your workouts, tests, levels and streaks safe, so you can track your growth and get it all back on any phone.'],
+    login: ['Welcome back', 'Log in with the email you signed up with. Everything comes back.'],
+    gate: expired
+      ? ['Log in again', 'Your login expired. Log in with the same email to keep going — nothing on this phone is lost.']
+      : ['Create your account to continue', 'Athlete 12 now saves your progress to an account. What’s already on this phone is kept and saved to it.'],
+  }[mode]
+  return (
+    <div className="screen" style={{ paddingTop: 'max(28px, env(safe-area-inset-top))' }}>
+      {onBack && <button className="btn ghost sm" onClick={onBack} style={{ marginBottom: 12 }}>← Back</button>}
+      <div className="stack">
+        <Icon3D name="phone" size={64} />
+        <div className="h1">{copy[0]}</div>
+        <p className="muted">{copy[1]}</p>
+        <LoginForm />
+        <div className="muted tiny">No password needed — we email you a 6-digit code.</div>
+      </div>
+    </div>
+  )
+}
+
+// Back up, then remove everything from this phone
+async function clearPhone(replaceAll) {
+  try { for (const ph of await listPhotos()) await deletePhoto(ph.id) } catch { /* no photos */ }
+  try { await disablePush() } catch { /* not subscribed */ }
+  replaceAll({})
+  window.scrollTo(0, 0)
+}
+
 // Account card content for Help
 export function AccountPanel() {
-  const { state, update } = useStore()
+  const { state, update, replaceAll } = useStore()
   const acc = state.settings?.account
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
-  const loggedIn = acc?.token
+  const [confirm, setConfirm] = useState(false)
+  const [failed, setFailed] = useState(false)
 
+  const backup = async () => {
+    const at = await pushAccount(acc.token, state)
+    update((s) => ({ settings: { ...s.settings, lastSyncAt: at } }))
+  }
+  const logout = async (force) => {
+    setBusy(true); setMsg('')
+    try {
+      if (!force) await backup()
+      await clearPhone(replaceAll)
+    } catch {
+      setFailed(true)
+      setMsg('Couldn’t back up (no internet?). Try again, or log out anyway and lose changes since your last backup.')
+    } finally { setBusy(false) }
+  }
+
+  if (!acc?.token) return null
   return (
     <div className="stack">
       <div className="row">
         <Icon3D name="phone" size={46} />
-        <div>
-          <div className="h3">{loggedIn ? 'Your account' : 'Log in to save your progress'}</div>
-          <div className="muted small">{loggedIn ? 'Everything backs up automatically. Log in with the same email on any phone to get it back.' : 'Workouts, tests, levels, weights and food are saved to your account. Progress photos stay on your phone.'}</div>
+        <div className="grow" style={{ minWidth: 0 }}>
+          <div className="h3" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{acc.email}</div>
+          <div className="muted tiny">{state.settings?.lastSyncAt ? `Backed up ${fmtDateTime(state.settings.lastSyncAt)}` : 'Backing up…'} · saves automatically</div>
         </div>
       </div>
-      {loggedIn ? (
-        <>
-          <div className="card tight">
-            <div className="small"><b>{acc.email}</b></div>
-            <div className="muted tiny">{state.settings?.lastSyncAt ? `Last backup ${fmtDateTime(state.settings.lastSyncAt)}` : 'Backing up…'}</div>
-          </div>
+      {!confirm ? (
+        <div className="row">
           <button className="btn block" disabled={busy} onClick={async () => {
             setBusy(true); setMsg('')
-            try { const at = await pushAccount(acc.token, state); update((s) => ({ settings: { ...s.settings, lastSyncAt: at } })); setMsg('Backed up.') } catch (e) { setMsg(e.message === 'signed_out' ? 'Please log in again.' : 'Couldn’t back up right now.') } finally { setBusy(false) }
+            try { await backup(); setMsg('Backed up.') } catch (e) { setMsg(e.message === 'signed_out' ? 'Please log in again.' : 'Couldn’t back up right now.') } finally { setBusy(false) }
           }}>{busy ? 'Backing up…' : 'Back up now'}</button>
-          <button className="btn ghost sm" onClick={() => update((s) => ({ settings: { ...s.settings, account: { email: acc.email, token: null } } }))}>Log out (data stays on this phone)</button>
-          {msg && <div className="small accent">{msg}</div>}
-        </>
+          <button className="btn block" style={{ color: 'var(--orange)' }} onClick={() => { setConfirm(true); setMsg(''); setFailed(false) }}>Log out</button>
+        </div>
       ) : (
-        <>
-          {acc?.expired && <div className="small" style={{ color: 'var(--orange)' }}>Your login expired — log in again to keep backing up.</div>}
-          <LoginForm onDone={() => setMsg('Logged in.')} />
-          {msg && <div className="small accent">{msg}</div>}
-        </>
+        <div className="card tight stack">
+          <div className="small"><b>Log out of this phone?</b> Your progress is backed up to your account first, then removed from this phone. Progress photos are only stored on this phone and will be deleted.</div>
+          <div className="row">
+            <button className="btn primary block" disabled={busy} onClick={() => logout(false)}>{busy ? 'Backing up…' : 'Back up & log out'}</button>
+            <button className="btn ghost block" disabled={busy} onClick={() => setConfirm(false)}>Cancel</button>
+          </div>
+          {failed && <button className="btn ghost sm" style={{ color: 'var(--orange)' }} disabled={busy} onClick={() => logout(true)}>Log out anyway</button>}
+        </div>
       )}
+      {msg && <div className="small" style={{ color: failed ? 'var(--orange)' : 'var(--accent)' }}>{msg}</div>}
     </div>
   )
 }
