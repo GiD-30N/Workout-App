@@ -74,18 +74,14 @@ Vercel → your project → **Storage** → **Create Database** → **Upstash fo
 
 ## Email setup (one time)
 
-Sign-up confirmation and password-reset codes are sent from a Gmail account through Google (free, ~500 emails/day).
+Sign-up confirmation and password-reset codes go through [EmailJS](https://www.emailjs.com) (free: 200 emails/month), sending from a connected Gmail (athlete12app) — no app password or 2-Step Verification needed. Until email is set up, sign-up works without a code and password reset is off.
 
-1. On the Gmail account the app sends from (e.g. athlete12app@gmail.com): Google Account → Security → turn on **2-Step Verification**.
-2. Google Account → search **App passwords** → create one called `Athlete 12` → copy the 16-character password.
-3. Vercel → project → Settings → Environment Variables:
-   - `GMAIL_USER` = the Gmail address
-   - `GMAIL_APP_PASSWORD` = the 16-character app password
-4. Redeploy.
+1. EmailJS → **Email Services** → Add → Gmail → connect athlete12app → note the **Service ID**.
+2. **Email Templates** → Create: To Email `{{to_email}}`, From Name `Athlete 12`, Subject `{{subject}}`, Content (code editor) `{{{message_html}}}` → note the **Template ID**.
+3. **Account** → General: **Public Key**; Security: create a **Private Key** and turn on *Allow EmailJS API for non-browser applications*.
+4. Vercel env vars: `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY`, `EMAILJS_PRIVATE_KEY`, then redeploy.
 
-(Brevo still works as a fallback if `BREVO_API_KEY` + `MAIL_FROM` are set and the Gmail ones aren't.)
-
-Users are stored as `user:<id>` with a scrypt-hashed password; codes are hashed in Redis for 10 minutes (5 tries, rate-limited); login returns a signed token valid for 180 days. `api/sync.js` saves each account's data under `athlete12:user:<id>`.
+(Gmail app password also works: `GMAIL_USER` + `GMAIL_APP_PASSWORD`.)
 
 ## Owner stats & feedback
 

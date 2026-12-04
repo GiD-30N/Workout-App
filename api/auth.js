@@ -7,7 +7,8 @@
 //   POST { action: 'forgot', email }                 → emails a reset code
 //   POST { action: 'reset',  email, code, password } → new password      { token, email }
 //   POST { action: 'delete', email, password } + login token → deletes the account and its data
-// Email: GMAIL_USER + GMAIL_APP_PASSWORD (sends through Google).
+// Email: EmailJS (EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, EMAILJS_PUBLIC_KEY,
+// EMAILJS_PRIVATE_KEY) — or GMAIL_USER + GMAIL_APP_PASSWORD (sends through Google).
 // Until those are set, sign-up works without the email code and password
 // reset is unavailable; codes switch on automatically once email is set up.
 import crypto from 'node:crypto'
@@ -19,7 +20,8 @@ const scrypt = promisify(crypto.scrypt)
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const codeHash = (email, code) => crypto.createHash('sha256').update(`${email}|${code}|${process.env.KV_REST_API_TOKEN || ''}`).digest('hex')
 const DAY = 1000 * 60 * 60 * 24
-const emailReady = () => !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD)
+const emailjsReady = () => !!(process.env.EMAILJS_SERVICE_ID && process.env.EMAILJS_TEMPLATE_ID && process.env.EMAILJS_PUBLIC_KEY && process.env.EMAILJS_PRIVATE_KEY)
+const emailReady = () => emailjsReady() || !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD)
 
 async function hashPassword(pw) {
   const salt = crypto.randomBytes(16).toString('hex')
@@ -54,6 +56,22 @@ async function sendEmail(to, code, purpose) {
   </div>`
   const subject = t.subject(code)
   const text = `${t.line} ${code} (expires in 10 minutes)`
+  if (emailjsReady()) {
+    // EmailJS template: To = {{to_email}}, Subject = {{subject}}, Content = {{{message_html}}}
+    const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        service_id: process.env.EMAILJS_SERVICE_ID,
+        template_id: process.env.EMAILJS_TEMPLATE_ID,
+        user_id: process.env.EMAILJS_PUBLIC_KEY,
+        accessToken: process.env.EMAILJS_PRIVATE_KEY,
+        template_params: { to_email: to, subject, code, message: text, message_html: html },
+      }),
+    })
+    if (!r.ok) { console.error('emailjs', r.status, (await r.text()).slice(0, 200)); throw new Error(`mail emailjs ${r.status}`) }
+    return
+  }
   {
     const mailer = process.env.MAIL_TEST
       ? nodemailer.createTransport({ jsonTransport: true })
