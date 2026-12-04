@@ -225,6 +225,12 @@ export function OwnerStats() {
       {note && <div className="small accent">{note}</div>}
       {tab === 'stats' && (
         <>
+          {d.emails && d.emails.used >= d.emails.limit * 0.8 && (
+            <div className="card tight small" style={{ borderColor: '#ff8a5c' }}>
+              <b>{d.emails.used >= d.emails.limit ? 'Email limit reached.' : 'Emails almost used up.'}</b> {d.emails.used} of {d.emails.limit} this month.
+              {' '}{d.emails.used >= d.emails.limit ? 'Sign-ups still work (without the code), but password reset is off until next month.' : 'Welcome emails pause at ' + (d.emails.limit - 50) + ' to keep the rest for codes.'} Upgrade your EmailJS plan for more.
+            </div>
+          )}
           <div className="feature-grid">
             <Stat n={d.users} label="accounts" />
             <Stat n={d.new7} label="new this week" />
@@ -232,6 +238,7 @@ export function OwnerStats() {
             <Stat n={d.workouts7} label="workouts this week" />
             <Stat n={d.tested} label="did Day 0 test" />
             <Stat n={d.unread} label="unread feedback" />
+            {d.emails && <Stat n={`${d.emails.used}/${d.emails.limit}`} label="emails this month" />}
           </div>
           <Bars title="Training days" data={d.days} />
           <Bars title="Fitness level" data={d.levels} />

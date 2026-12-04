@@ -51,3 +51,13 @@ export async function deleteAccount(id) {
     try { if (JSON.parse(subs[i + 1]).uid === id) await redis(['HDEL', 'push:subs', subs[i]]) } catch { /* skip */ }
   }
 }
+
+// Monthly email counter (EmailJS free plan = 200/month; override with EMAIL_MONTHLY_LIMIT)
+export const emailLimit = () => Number(process.env.EMAIL_MONTHLY_LIMIT) || 200
+const monthKey = () => `mail:count:${new Date().toISOString().slice(0, 7)}`
+export async function emailsUsed() { return Number(await redis(['GET', monthKey()])) || 0 }
+export async function countEmail() {
+  const n = await redis(['INCR', monthKey()])
+  if (n === 1) await redis(['EXPIRE', monthKey(), 40 * 86400])
+  return n
+}

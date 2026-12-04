@@ -8,7 +8,7 @@
 //   POST { action: 'feedback', id, op: 'read' | 'unread' | 'delete' } · { action: 'feedback', op: 'readAll' }
 //   POST { action: 'addAdmin', email } · { action: 'removeAdmin', email }   (master only)
 import crypto from 'node:crypto'
-import { hasRedis, redis, userFromReq, body, deleteAccount, hashId } from './_lib.js'
+import { hasRedis, redis, userFromReq, body, deleteAccount, hashId, emailsUsed, emailLimit } from './_lib.js'
 
 const masters = () => String(process.env.ADMIN_EMAIL || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean)
 const DAY = 86400000
@@ -165,6 +165,7 @@ export default async function handler(req, res) {
     feedback,
     unread: allFeedback.filter((f) => !f.read).length,
     me: { email: me, role: myRole },
+    emails: { used: await emailsUsed(), limit: emailLimit() },
     admins: await adminList(),
   })
 }

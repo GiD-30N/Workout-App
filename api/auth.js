@@ -14,7 +14,7 @@
 import crypto from 'node:crypto'
 import nodemailer from 'nodemailer'
 import { promisify } from 'node:util'
-import { redis, hasRedis, body, ipOf, signToken, hashId, allow, userFromReq, deleteAccount } from './_lib.js'
+import { redis, hasRedis, body, ipOf, signToken, hashId, allow, userFromReq, deleteAccount, emailLimit, emailsUsed, countEmail } from './_lib.js'
 import { codeEmail, welcomeEmail } from './_email.js'
 
 const scrypt = promisify(crypto.scrypt)
@@ -59,6 +59,7 @@ async function deliver(to, { subject, html, text, code = '' }) {
       }),
     })
     if (!r.ok) { console.error('emailjs', r.status, (await r.text()).slice(0, 200)); throw new Error(`mail emailjs ${r.status}`) }
+    await countEmail()
     return
   }
   {
@@ -66,7 +67,9 @@ async function deliver(to, { subject, html, text, code = '' }) {
       ? nodemailer.createTransport({ jsonTransport: true })
       : nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD.replace(/\s/g, '') } })
     try {
-      return await mailer.sendMail({ from: { name: 'Athlete 12', address: process.env.GMAIL_USER }, to, subject, text, html })
+      const out = await mailer.sendMail({ from: { name: 'Athlete 12', address: process.env.GMAIL_USER }, to, subject, text, html })
+      await countEmail()
+      return out
     } catch (e) {
       console.error('gmail', e.code, e.responseCode, e.message)
       throw new Error(`mail ${e.code || e.responseCode}`)
@@ -76,8 +79,10 @@ async function deliver(to, { subject, html, text, code = '' }) {
 }
 
 // Creates and emails a code. Throws {status, error} on rate limits.
+const outOfEmails = async () => (await emailsUsed()) >= emailLimit()
+
 async function issueCode(req, id, email, purpose) {
-  if (!emailReady()) throw { status: 503, error: 'no_email' }
+  if (!emailReady() || (await outOfEmails())) throw { status: 503, error: 'no_email' }
   if (!(await allow(`send:${id}`, 1, 45))) throw { status: 429, error: 'wait' }
   if (!(await allow(`sendh:${id}`, 6, 3600)) || !(await allow(`ip:${ipOf(req)}`, 30, 3600))) throw { status: 429, error: 'too_many' }
   const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0')
@@ -117,14 +122,23 @@ export default async function handler(req, res) {
         if (!goodPassword(b.password)) return res.status(400).json({ error: 'weak_password' })
         const user = await getUser(id)
         if (user?.verified) return res.status(409).json({ error: 'exists' })
-        if (!emailReady()) {
-          // email not set up yet: account is ready straight away
+        const pw = await hashPassword(b.password)
+        // no email right now (not set up, monthly limit reached, or sending failed):
+        // the account is ready straight away instead of blocking the sign-up
+        const instant = async () => {
           if (!(await allow(`signupip:${ipOf(req)}`, 20, 3600))) return res.status(429).json({ error: 'too_many' })
-          await putUser(id, { email, pw: await hashPassword(b.password), verified: true, unconfirmed: true, createdAt: new Date().toISOString() })
+          await putUser(id, { email, pw, verified: true, unconfirmed: true, createdAt: user?.createdAt || new Date().toISOString() })
           return res.json(tokenFor(id, email))
         }
-        await putUser(id, { email, pw: await hashPassword(b.password), verified: false, createdAt: user?.createdAt || new Date().toISOString() })
-        await issueCode(req, id, email, 'verify')
+        if (!emailReady() || (await outOfEmails())) return instant()
+        await putUser(id, { email, pw, verified: false, createdAt: user?.createdAt || new Date().toISOString() })
+        try {
+          await issueCode(req, id, email, 'verify')
+        } catch (e) {
+          if (e?.status === 429) throw e // real rate limit: ask them to wait
+          console.error('sign-up email failed, continuing without code', e?.error || e?.message)
+          return instant()
+        }
         return res.json({ ok: true, verify: true })
       }
       case 'verify': {
@@ -133,7 +147,7 @@ export default async function handler(req, res) {
         await consumeCode(id, email, b.code, 'verify')
         await putUser(id, { ...user, verified: true, verifiedAt: new Date().toISOString() })
         // welcome email, once — a failure here never blocks the sign-up
-        if (!user.welcomed && emailReady()) {
+        if (!user.welcomed && emailReady() && (await emailsUsed()) < emailLimit() - 50) {
           try { await deliver(email, welcomeEmail(siteUrl())); await putUser(id, { ...user, verified: true, verifiedAt: new Date().toISOString(), welcomed: true }) } catch (e) { console.error('welcome email failed', e.message) }
         }
         return res.json(tokenFor(id, email))
@@ -156,7 +170,7 @@ export default async function handler(req, res) {
       }
       case 'forgot': {
         // same answer whether or not the account exists
-        if (!emailReady()) return res.status(503).json({ error: 'no_email' })
+        if (!emailReady() || (await outOfEmails())) return res.status(503).json({ error: 'no_email' })
         const user = await getUser(id)
         if (user) await issueCode(req, id, email, 'reset')
         else if (!(await allow(`send:${id}`, 1, 45))) return res.status(429).json({ error: 'wait' })
