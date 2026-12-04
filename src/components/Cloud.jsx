@@ -58,7 +58,7 @@ export function Reminders() {
         <Icon3D name="bell" size={46} />
         <div>
           <div className="h3">Phone notifications</div>
-          <div className="muted small">A notification at your training time with today’s session. Skipped on rest days and once you’ve trained.</div>
+          <div className="muted small">A notification at your training time with today’s session. Skipped on rest days and once you’ve trained, plus a short recap on Sunday evenings.</div>
         </div>
       </div>
       <div>

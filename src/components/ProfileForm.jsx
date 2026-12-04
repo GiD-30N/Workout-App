@@ -26,13 +26,12 @@ export default function ProfileForm() {
             <button key={id} className={p.sex === id ? 'on' : ''} onClick={() => set({ sex: id })}>{l}</button>
           ))}
         </div>
-        <div className="muted tiny" style={{ marginTop: 4 }}>Used to estimate your calorie needs and suggest your training focus.</div>
       </div>
 
       <button className={`option ${gluteFocus(p) ? 'on' : ''}`} onClick={() => set({ glutes: !gluteFocus(p) })} style={{ alignItems: 'center' }}>
         <span className="grow" style={{ textAlign: 'left' }}>
           <b>Glute & flexibility focus</b><br />
-          <span className="muted tiny">Adds curtsy lunges, frog pumps, donkey kicks, side leg raises and a hip flexibility routine. Sprints and runs stay.{p.glutes == null && p.sex === 'female' ? ' On by default for women.' : ''}</span>
+          <span className="muted tiny">Extra glute exercises and hip stretches.</span>
         </span>
         <span className={`switch ${gluteFocus(p) ? 'on' : ''}`} aria-hidden="true"><i /></span>
       </button>

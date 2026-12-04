@@ -73,3 +73,18 @@ export function useTick(ms = 1000, active = true) {
     return () => clearInterval(id)
   }, [ms, active])
 }
+
+// Big heading with a small "?" that shows a short explanation when tapped
+export function HelpHeading({ eyebrow, title, help, className = 'display', style }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div style={{ marginBottom: 12 }}>
+      {eyebrow && <div className="eyebrow">{eyebrow}</div>}
+      <div className="row between" style={{ alignItems: 'center', gap: 10 }}>
+        <div className={className} style={{ margin: 0, ...style }}>{title}</div>
+        {help && <button type="button" className="help-dot" aria-label="What is this?" aria-expanded={open} onClick={() => setOpen(!open)}>?</button>}
+      </div>
+      {open && <div className="card tight small muted" style={{ marginTop: 8 }}>{help}</div>}
+    </div>
+  )
+}

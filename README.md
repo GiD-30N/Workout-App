@@ -87,6 +87,10 @@ Sign-up confirmation and password-reset codes are sent from a Gmail account thro
 
 Users are stored as `user:<id>` with a scrypt-hashed password; codes are hashed in Redis for 10 minutes (5 tries, rate-limited); login returns a signed token valid for 180 days. `api/sync.js` saves each account's data under `athlete12:user:<id>`.
 
+## Owner stats & feedback
+
+Set `ADMIN_EMAIL` in Vercel to your login email (comma-separate several). That account sees **Help → Owner → Your app stats**: sign-ups, activity, schedules, and messages sent with **Help → Send feedback** (`api/feedback.js`, `api/stats.js`).
+
 ## Reminder notifications setup (one time)
 
 Phones get a notification at their training time (iPhone: app opened from the Home Screen, iOS 16.4+). The VAPID keys are generated automatically and stored in Redis.
@@ -96,6 +100,8 @@ Something has to check every few minutes who is due. Vercel's free cron only run
 - URL: `https://YOUR-DOMAIN/api/cron?key=YOUR_CRON_SECRET`
 - Schedule: every 10 minutes
 - Vercel env var `CRON_SECRET` = the same secret (recommended, so strangers can't trigger it)
+
+Also sends a short recap on Sunday evenings (from 18:00 local) with sessions done vs planned.
 
 Files: `api/push.js` (key, subscribe, unsubscribe, test, done), `api/cron.js` (sends due reminders), `api/_push.js` (message for the day), `public/push-sw.js` (shows the notification), `src/lib/push.js` (client).
 

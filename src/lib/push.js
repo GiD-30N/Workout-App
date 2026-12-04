@@ -11,8 +11,12 @@ const b64ToBytes = (s) => {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0))
 }
 
+// the account is linked so the weekly recap can count your workouts
+const token = () => { try { return JSON.parse(localStorage.getItem('athlete12:v1'))?.settings?.account?.token } catch { return null } }
+
 async function api(payload) {
-  const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+  const t = token()
+  const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: `Bearer ${t}` } : {}) }, body: JSON.stringify(payload) })
   const j = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error(j.error || `http_${r.status}`)
   return j

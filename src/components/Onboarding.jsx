@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store'
 import { nextMonday, ymd, parseYmd, fmtDate } from '../lib/date'
-import { Icon } from './ui'
+import { Icon, HelpHeading } from './ui'
 import Icon3D from './Icons3D'
 import ProfileForm from './ProfileForm'
 import ScheduleForm from './ScheduleForm'
@@ -35,77 +35,28 @@ export default function Onboarding({ onDone, replay = false }) {
     onDone()
   }
 
+  const big = { fontSize: 44 }
   const slides = [
     <>
       <div className="row between"><div className="eyebrow">Athlete 12</div><Icon3D name="bolt" size={56} /></div>
       <div className="display" style={{ marginTop: 0 }}>Bigger.<br />Faster.<br /><span className="accent">Fitter.</span></div>
-      <p className="muted">A 12-week bodyweight programme for muscle, athletic performance and stamina that adapts to you. No gym, no equipment — just your body, a chair, a wall and a table.</p>
-      <Feature ic={<Icon3D name="dumbbell" size={42} />} title="Starts at your level">A quick fitness test picks your starting version of every core exercise — then it gets harder as you get stronger.</Feature>
-      <Feature ic={<Icon3D name="bolt" size={42} />} title="Athletic, not just big">Sprints, agility, jumps and match-fitness intervals for any sport.</Feature>
-      <Feature ic={<Icon3D name="stopwatch" size={42} />} title="Everything tracked">Start date, every workout’s start and end time, rest timers and every time you open the app.</Feature>
+      <Feature ic={<Icon3D name="dumbbell" size={42} />} title="Starts at your level">Then gets harder as you get stronger.</Feature>
+      <Feature ic={<Icon3D name="stopwatch" size={42} />} title="Guided workouts">Timers, rest countdowns, demos.</Feature>
+      <Feature ic={<Icon3D name="chart" size={42} />} title="See your progress">Tests, charts, streaks and badges.</Feature>
     </>,
     <>
-      <div className="eyebrow">About you</div>
-      <div className="display" style={{ fontSize: 44 }}>Tell us about you</div>
-      <p className="muted small">This sets your daily calorie and protein targets. You can change it any time in Help.</p>
+      <HelpHeading eyebrow="Step 1 of 3" title="About you" style={big}
+        help="Used to set your daily calorie and protein targets and your training focus. Only you can see it, and you can change it any time in Help." />
       <ProfileForm />
     </>,
     <>
-      <div className="eyebrow">Reality check</div>
-      <div className="display" style={{ fontSize: 44 }}>What 12 weeks can do</div>
-      <p>Realistically: <b className="accent">+3–6 kg</b>, mostly muscle if you eat in a surplus. Clearly stronger, faster over 10–30 m, quicker recovery between sprints.</p>
-      <p className="muted small">Honest limits: bodyweight builds legs and back slower than weights — so the plan uses single-leg work, slow tempos and table rows. A doorway pull-up bar is the one upgrade worth buying later.</p>
-      <p className="muted small"><b style={{ color: 'var(--text)' }}>Food decides everything.</b> Without a calorie surplus you’ll get fitter but not bigger. The nutrition guide is in Help.</p>
-    </>,
-    <>
-      <div className="eyebrow">Your week</div>
-      <div className="display" style={{ fontSize: 44 }}>Plan your week</div>
-      <p className="muted small">Pick what fits your life — you can change it any time in Help. Weeks 1–4 Foundation → 5–8 Build → 9–12 Power, with a retest at the end of weeks 4, 8 and 12.</p>
+      <HelpHeading eyebrow="Step 2 of 3" title="Your week" style={big}
+        help={<>12 weeks in 3 phases: weeks 1–4 Foundation, 5–8 Build, 9–12 Power. The last training day of weeks 4, 8 and 12 is a retest so you can see your progress. Change your days any time in Help.</>} />
       <ScheduleForm />
     </>,
     <>
-      <div className="eyebrow">Every morning</div>
-      <div className="display" style={{ fontSize: 44 }}>Open. Tap. Train.</div>
-      <Feature ic="1" title="Today tells you what to do">Your week, phase and session are worked out from your start date.</Feature>
-      <Feature ic="2" title="Start workout">The session clock starts. Do the warm-up, then tap each set as you finish it.</Feature>
-      <Feature ic="3" title="Rest timer runs itself">Each set starts the right rest for that exercise. Holds and intervals have their own timers.</Feature>
-      <Feature ic="4" title="Finish & rate">Start time, end time and duration are saved with your energy rating.</Feature>
-      <p className="muted small">Tap <b>ⓘ</b> on any exercise for how to do it, easier and harder versions, and mistakes to avoid.</p>
-    </>,
-    <>
-      <div className="eyebrow">Language</div>
-      <div className="display" style={{ fontSize: 44 }}>Know the terms</div>
-      <div className="list card" style={{ padding: '4px 16px' }}>
-        {[
-          ['3 × 8–12', '3 sets of 8–12 reps. Start low in the range, work up.'],
-          ['/side, /leg', 'That number on each side.'],
-          ['RIR 2', 'Stop with 2 clean reps left in the tank.'],
-          ['Tempo 3-1-1', '3 s down, 1 s pause, 1 s up. Slow = your weights.'],
-          ['RPE 8', 'Effort out of 10. 10 is all-out.'],
-          ['Form rule', 'If form breaks, the set is over.'],
-        ].map(([k, v]) => (
-          <div className="li" key={k} style={{ alignItems: 'flex-start' }}>
-            <span className="h3 accent" style={{ width: 96, flex: 'none' }}>{k}</span>
-            <span className="small muted">{v}</span>
-          </div>
-        ))}
-      </div>
-    </>,
-    <>
-      <div className="row between"><div className="eyebrow">Install</div><Icon3D name="phone" size={52} /></div>
-      <div className="display" style={{ fontSize: 44 }}>Put it on your home screen</div>
-      <div className="card stack">
-        <div className="row"><span className="num">1</span><span>Open this site in <b>Safari</b> on your iPhone.</span></div>
-        <div className="row"><span className="num">2</span><span>Tap the <b>Share</b> button (square with an arrow).</span></div>
-        <div className="row"><span className="num">3</span><span>Scroll and tap <b>Add to Home Screen</b>, then <b>Add</b>.</span></div>
-      </div>
-      <p className="muted small" style={{ marginTop: 12 }}>It then opens full-screen like an app and works offline. Your data stays on your phone — use Help → Back up data now and then.</p>
-      <p className="muted small">Want timers to ring on the lock screen? Do the one-minute iPhone timer setup in <b>Help</b> — after that it’s fully automatic.</p>
-    </>,
-    <>
-      <div className="eyebrow">{replay ? 'Start date' : 'Last step'}</div>
-      <div className="display" style={{ fontSize: 44 }}>When is Day 1?</div>
-      <p className="muted small">Week 1 is the Monday–Sunday week containing your start date. Starting on a Monday is cleanest.</p>
+      <HelpHeading eyebrow={replay ? 'Start date' : 'Step 3 of 3'} title="When do you start?" style={big}
+        help={<>Before your first week, do the <b>Day 0 fitness test</b> from Today (push-ups, squats, plank, a run and a few more). Your results pick the right version of every exercise for you.<br /><br />Tip: in Safari tap <b>Share → Add to Home Screen</b> so it opens like an app.</>} />
       <div className="stack">
         {state.startDate && (
           <button className={`option ${choice === 'keep' ? 'on' : ''}`} onClick={() => setChoice('keep')}>
@@ -115,7 +66,7 @@ export default function Onboarding({ onDone, replay = false }) {
         )}
         {today !== monday && (
           <button className={`option ${choice === 'monday' ? 'on' : ''}`} onClick={() => setChoice('monday')}>
-            <span><b>Next Monday</b><br /><span className="muted small">{fmtDate(parseYmd(monday))} — do the Day 0 test before then</span></span>
+            <span><b>Next Monday</b><br /><span className="muted small">{fmtDate(parseYmd(monday))}</span></span>
             {choice === 'monday' && <Icon name="check" />}
           </button>
         )}
@@ -130,10 +81,7 @@ export default function Onboarding({ onDone, replay = false }) {
           {choice === 'custom' && <Icon name="check" />}
         </button>
       </div>
-      <div className="card" style={{ marginTop: 14 }}>
-        <div className="h3">Before Week 1: Day 0 fitness test</div>
-        <div className="muted small">Push-ups, squats, plank, table rows, wall sit, 2.4 km run, 30 m sprint, broad jump, resting heart rate, plus weight and measurements. Start it from <b>Today</b> — your results pick the starting version of each exercise for you.</div>
-      </div>
+      <p className="muted small" style={{ marginTop: 12 }}>First: a short fitness test from <b>Today</b>.</p>
     </>,
   ]
 
@@ -153,7 +101,7 @@ export default function Onboarding({ onDone, replay = false }) {
       <div className="row" style={{ marginTop: 20 }}>
         {i > 0 && <button className="btn" onClick={() => setI(i - 1)} aria-label="Back"><Icon name="back" /></button>}
         <button className="btn primary grow" onClick={() => (last ? finish() : setI(i + 1))} disabled={last && choice === 'custom' && !custom}>
-          {last ? (replay ? 'Save' : 'Start the programme') : 'Next'}
+          {last ? (replay ? 'Save' : 'Let’s go') : i === 0 ? 'Get started' : 'Next'}
         </button>
       </div>
     </div>
