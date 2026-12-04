@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import Icon3D from './Icons3D'
 import ExerciseDemo from './ExerciseDemo'
 
@@ -18,6 +19,7 @@ const FEATURES = [
 ]
 
 export default function Landing({ onSignup, onLogin }) {
+  const [more, setMore] = useState(false)
   return (
     <div className="landing">
       <header className="row between" style={{ padding: 'calc(var(--safe-top) + 14px) 20px 0' }}>
@@ -37,7 +39,7 @@ export default function Landing({ onSignup, onLogin }) {
           Get fit at home.<br /><span className="accent">No gym.</span>
         </h1>
         <p className="muted" style={{ fontSize: 16, margin: 0 }}>
-          A bodyweight programme that tests you first, starts every exercise at your level, and gets harder as you get stronger.
+          A bodyweight plan that starts at your level and grows with you.
         </p>
         <div className="landing-demo">
           <ExerciseDemo lib="pushup" name="Push-up" />
@@ -48,45 +50,51 @@ export default function Landing({ onSignup, onLogin }) {
         </p>
       </section>
 
-      <section style={{ padding: '18px 20px 0' }}>
-        <div className="h2" style={{ marginBottom: 12 }}>How it works</div>
-        <div className="stack">
-          {STEPS.map(([ic, t, d], i) => (
-            <div key={t} className="card row" style={{ alignItems: 'flex-start' }}>
-              <div style={{ position: 'relative' }}>
-                <Icon3D name={ic} size={46} />
-                <span className="step-num">{i + 1}</span>
-              </div>
-              <div>
-                <div className="h3">{t}</div>
-                <div className="muted small">{d}</div>
-              </div>
+      <div style={{ padding: '6px 20px 0', textAlign: 'center' }}>
+        <button className="btn ghost sm" onClick={() => setMore(!more)} aria-expanded={more}>{more ? 'Hide' : 'How it works'}</button>
+      </div>
+      {more && (
+        <>
+          <section style={{ padding: '18px 20px 0' }}>
+            <div className="h2" style={{ marginBottom: 12 }}>How it works</div>
+            <div className="stack">
+              {STEPS.map(([ic, t, d], i) => (
+                <div key={t} className="card row" style={{ alignItems: 'flex-start' }}>
+                  <div style={{ position: 'relative' }}>
+                    <Icon3D name={ic} size={46} />
+                    <span className="step-num">{i + 1}</span>
+                  </div>
+                  <div>
+                    <div className="h3">{t}</div>
+                    <div className="muted small">{d}</div>
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
+          </section>
 
-      <section style={{ padding: '22px 20px 0' }}>
-        <div className="h2" style={{ marginBottom: 12 }}>What’s inside</div>
-        <div className="feature-grid">
-          {FEATURES.map(([ic, t, d]) => (
-            <div key={t} className="card tight">
-              <Icon3D name={ic} size={36} />
-              <div className="h3" style={{ marginTop: 6 }}>{t}</div>
-              <div className="muted tiny">{d}</div>
+          <section style={{ padding: '22px 20px 0' }}>
+            <div className="h2" style={{ marginBottom: 12 }}>What’s inside</div>
+            <div className="feature-grid">
+              {FEATURES.map(([ic, t, d]) => (
+                <div key={t} className="card tight">
+                  <Icon3D name={ic} size={36} />
+                  <div className="h3" style={{ marginTop: 6 }}>{t}</div>
+                  <div className="muted tiny">{d}</div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
+          </section>
+
+          <div style={{ padding: '16px 20px 0', textAlign: 'center' }}>
+            <button className="btn ghost sm" onClick={() => setMore(false)}>Hide</button>
+          </div>
+        </>
+      )}
 
       <section style={{ padding: '22px 20px calc(var(--safe-bottom) + 30px)' }}>
-        <div className="card" style={{ textAlign: 'center' }}>
-          <div className="h2">Ready for week 1?</div>
-          <p className="muted small">Create a free account in a minute. Your progress saves automatically, on any phone.</p>
-          <button className="btn primary block" onClick={onSignup}>Create free account</button>
-        </div>
         <p className="muted tiny" style={{ marginTop: 14, textAlign: 'center' }}>
-          General fitness guidance, not medical advice. If you have a health condition, injury or are pregnant, check with a doctor before starting.
+          Not medical advice. Injured, pregnant or have a health condition? Check with a doctor first.
         </p>
         <p className="muted tiny" style={{ textAlign: 'center' }}>Athlete 12 · made by Gideon</p>
       </section>

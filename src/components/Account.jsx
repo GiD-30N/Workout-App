@@ -39,8 +39,9 @@ export function AuthForm({ initial = 'signup' }) {
   const [note, setNote] = useState('')
   const [found, setFound] = useState(null)
   const [auth, setAuth] = useState(null)
+  const [showHelp, setShowHelp] = useState(false)
 
-  const go = (m) => { setMode(m); setErr(''); setNote(''); setCode(''); if (m === 'login' || m === 'signup') { setPw(''); setPw2('') } }
+  const go = (m) => { setShowHelp(false); setMode(m); setErr(''); setNote(''); setCode(''); if (m === 'login' || m === 'signup') { setPw(''); setPw2('') } }
   const run = async (fn) => {
     setBusy(true); setErr('')
     try { await fn() } catch (e) {
@@ -101,19 +102,25 @@ export function AuthForm({ initial = 'signup' }) {
     )
   }
 
-  const titles = {
-    signup: ['Create your account', 'Track your growth and consistency, and pick up on any phone.'],
-    login: ['Log in', 'Welcome back.'],
-    verify: ['Check your email', <>We sent a 6-digit code to <b>{email}</b>. Enter it to confirm your email. Check spam if you can’t see it.</>],
-    forgot: ['Forgot your password?', 'Enter your email and we’ll send you a code to reset it.'],
-    reset: ['Set a new password', <>Enter the code we sent to <b>{email}</b> and choose a new password.</>],
+  const title = { signup: 'Create your account', login: 'Log in', verify: 'Check your email', forgot: 'Forgot password?', reset: 'New password' }[mode]
+  const help = {
+    signup: 'Your workouts, tests and streaks save to your account automatically, so you can track your progress and log in on any phone.',
+    login: 'Use the email and password you signed up with. Forgot it? Tap “Forgot password?” below.',
+    verify: 'We emailed you a 6-digit code to confirm it’s your email. Check spam if it’s not there.',
+    forgot: 'We’ll email you a code to set a new password.',
+    reset: 'Enter the code from your email, then choose a new password.',
   }[mode]
+  const inline = { verify: <>Code sent to <b>{email}</b></>, reset: <>Code sent to <b>{email}</b></> }[mode]
 
   return (
     <form className="stack" onSubmit={submit} noValidate>
       <div>
-        <div className="h1">{titles[0]}</div>
-        <p className="muted" style={{ margin: '6px 0 0' }}>{titles[1]}</p>
+        <div className="row between" style={{ alignItems: 'center' }}>
+          <div className="h1">{title}</div>
+          <button type="button" className="help-dot" aria-label="What is this?" aria-expanded={showHelp} onClick={() => setShowHelp(!showHelp)}>?</button>
+        </div>
+        {showHelp && <div className="card tight small muted" style={{ marginTop: 8 }}>{help}</div>}
+        {inline && <p className="muted small" style={{ margin: '6px 0 0' }}>{inline}</p>}
       </div>
 
       {(mode === 'signup' || mode === 'login' || mode === 'forgot') && (
@@ -166,7 +173,7 @@ export function AuthScreen({ mode = 'signup', onBack }) {
       </div>
       {(expired || hasLocal) && (
         <div className="card tight small" style={{ marginBottom: 14 }}>
-          {expired ? 'Your session expired. Log in again — nothing on this phone is lost.' : 'Athlete 12 now uses accounts. Create one (or log in) and your progress on this phone is saved to it.'}
+          {expired ? 'Session expired — log in again. Nothing is lost.' : 'Create an account to keep your progress.'}
         </div>
       )}
       <AuthForm key={mode} initial={expired ? 'login' : mode} />
