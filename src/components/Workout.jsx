@@ -112,6 +112,7 @@ export default function Workout({ onOpenLib, onExit }) {
       id: active.startedAt,
       sessionId: active.sessionId,
       point: active.point || null,
+      quick: active.quick || null,
       title,
       week: active.week,
       foundation: active.foundation || null,
@@ -242,7 +243,7 @@ export default function Workout({ onOpenLib, onExit }) {
 
         <Checklist title="Cool-down · 5–8 min" items={plan?.cooldown || COOLDOWN} checks={active.checks?.cooldown} onToggle={(k) => toggleCheck('cooldown', k)} />
 
-        <button className="btn primary block" onClick={() => setFinishing(true)}>Finish workout</button>
+        <button className="btn primary block" onClick={() => setFinishing(true)}>{isTest ? 'Finish test' : 'Finish workout'}</button>
         {confirmDiscard ? (
           <div className="row">
             <button className="btn grow" onClick={() => setConfirmDiscard(false)}>Keep going</button>
@@ -284,7 +285,7 @@ export default function Workout({ onOpenLib, onExit }) {
       )}
       {finishing && (
         <Sheet onClose={() => setFinishing(false)}>
-          <div className="h2">Finish workout</div>
+          <div className="h2">{isTest ? 'Finish test' : 'Finish workout'}</div>
           <p className="muted small">
             {fmtTime(active.startedAt)} → {fmtTime(new Date().toISOString())} · {fmtDuration(elapsed)}
             {!isTest && ` · ${setsDone}/${setsTotal} sets`}
@@ -298,7 +299,7 @@ export default function Workout({ onOpenLib, onExit }) {
           <div className="row between tiny muted" style={{ marginTop: 4 }}><span>Drained</span><span>Excellent</span></div>
           <div className="eyebrow" style={{ margin: '14px 0 8px' }}>Notes</div>
           <textarea className="input" placeholder="Pain, wins, variations used…" value={notes} onChange={(e) => setNotes(e.target.value)} />
-          <button className="btn primary block" style={{ marginTop: 16 }} onClick={finish}>Save workout</button>
+          <button className="btn primary block" style={{ marginTop: 16 }} onClick={finish}>{isTest ? 'Save test' : 'Save workout'}</button>
         </Sheet>
       )}
     </div>

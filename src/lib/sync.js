@@ -85,7 +85,7 @@ export const authErrorText = (e) =>
     too_many_tries: 'Too many wrong tries. Ask for a new code.',
     email_failed: 'We couldn’t send the email. Try again in a minute.',
     not_configured: 'Accounts aren’t switched on for this app yet.',
-    no_email: 'Password reset by email isn’t available yet — it’s coming in a few days.',
+    no_email: 'Password reset isn’t switched on yet. If you’re locked out, message the app owner.',
     bad_password: 'Wrong password.',
     weak_password: 'Use a password with at least 8 characters.',
     exists: 'There’s already an account with this email. Log in instead.',

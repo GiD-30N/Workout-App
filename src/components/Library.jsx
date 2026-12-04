@@ -3,6 +3,7 @@ import { LIBRARY } from '../data/library'
 import { SESSIONS } from '../data/sessions'
 import { GUIDES } from '../data/guides'
 import { Icon, Sheet } from './ui'
+import ExerciseDemo from './ExerciseDemo'
 
 const GROUPS = ['All', 'Upper', 'Core', 'Legs', 'Glutes', 'Power', 'Endure', 'Mobility', 'Pelvic']
 
@@ -56,6 +57,7 @@ export function ExerciseSheet({ id, onClose, onGuide }) {
       <div className="eyebrow">{e.group}</div>
       <div className="h2">{e.name}</div>
       {e.variants && <div className="muted small">{e.variants}</div>}
+      <div style={{ marginTop: 12 }}><ExerciseDemo key={id} lib={id} name={e.name} /></div>
       <div className="card tight" style={{ marginTop: 12 }}>
         <div className="eyebrow">Muscles</div>
         <div className="small">{e.muscles}</div>

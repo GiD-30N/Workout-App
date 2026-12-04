@@ -69,9 +69,9 @@ export function StreakCard({ streak }) {
       <div className="grow">
         <div className="row" style={{ alignItems: 'baseline', gap: 6 }}>
           <span style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 34, lineHeight: 1 }}>{streak.current}</span>
-          <span className="h3">day streak</span>
+          <span className="h3">session streak</span>
         </div>
-        <div className="muted tiny">Best: {streak.best} days · Sundays never break your streak</div>
+        <div className="muted tiny">Best: {streak.best} · rest days never break your streak</div>
       </div>
     </div>
   )

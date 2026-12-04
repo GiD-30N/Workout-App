@@ -1,15 +1,16 @@
 import { toNum } from '../components/TestForm'
+import { metricIssue } from '../data/tests'
 import { dayPlan } from './programme'
-import { goalOf, maintenance } from './profile'
+import { goalOf, maintenance, profileIssue } from './profile'
 
 export const DEFAULT_WEIGHT = 70
 
 export function currentWeight(state) {
   const ws = [...state.weights].sort((a, b) => new Date(a.at) - new Date(b.at))
   if (ws.length) return { kg: ws[ws.length - 1].kg, known: true }
-  const d0 = toNum(state.tests?.d0?.weight)
+  const d0 = metricIssue('weight', state.tests?.d0?.weight) ? null : toNum(state.tests?.d0?.weight)
   if (d0) return { kg: d0, known: true }
-  if (state.profile?.weightKg) return { kg: Number(state.profile.weightKg), known: true }
+  if (state.profile?.weightKg && !profileIssue('weightKg', Number(state.profile.weightKg))) return { kg: Number(state.profile.weightKg), known: true }
   return { kg: DEFAULT_WEIGHT, known: false }
 }
 

@@ -249,7 +249,7 @@ export function AccountPanel() {
         </>
       ) : (
         <div className="stack">
-          <div className="small"><b>Log out?</b> Log back in any time to pick up where you left off.</div>
+          <div className="small"><b>Log out?</b> {state.active ? <span style={{ color: 'var(--orange)' }}>Your workout in progress will be lost — finish it first if you want to keep it. </span> : null}Log back in any time to pick up where you left off.</div>
           <div className="row">
             <button className="btn primary block" onClick={() => logOut(state, replaceAll)}>Log out</button>
             <button className="btn ghost block" onClick={() => setConfirm(false)}>Cancel</button>

@@ -24,7 +24,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET') {
       const raw = await redis(['GET', key])
-      if (!raw) return res.status(404).json({ error: 'not_found' })
+      if (!raw) return user ? res.status(200).json({ data: null, updatedAt: null }) : res.status(404).json({ error: 'not_found' })
       return res.status(200).json(JSON.parse(raw))
     }
     if (req.method === 'POST') {

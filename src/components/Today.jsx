@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store'
-import { dayPlan, buildSession, testPointForWeek, workoutsInWeek, TOTAL_WEEKS, weekSessions, scheduleOf, FOUNDATION_WEEKS } from '../lib/programme'
+import { dayPlan, buildSession, testPointForWeek, workoutsInWeek, TOTAL_WEEKS, weekSessions, scheduleOf, FOUNDATION_WEEKS, isTraining } from '../lib/programme'
 import { SESSIONS, PHASES } from '../data/sessions'
 import { TEST_POINTS } from '../data/tests'
 import { fmtDate, fmtDuration, mondayOf } from '../lib/date'
@@ -46,11 +46,11 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
   // which weekdays this week have a logged workout
   const weekDone = new Set()
   const thisMonday = mondayOf(now)
-  state.workouts.forEach((w) => {
+  state.workouts.filter(isTraining).forEach((w) => {
     const d = new Date(w.startedAt)
     if (mondayOf(d).getTime() === thisMonday.getTime()) weekDone.add(d.getDay())
   })
-  const todayDone = state.workouts.some((w) => new Date(w.startedAt).toDateString() === now.toDateString() && w.sessionId !== 'match')
+  const todayDone = state.workouts.some((w) => new Date(w.startedAt).toDateString() === now.toDateString() && isTraining(w))
   const d0Empty = !state.tests.d0 || Object.keys(state.tests.d0).filter((k) => k !== '_at').length === 0
 
   return (
@@ -81,10 +81,17 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
           <Icon3D name="calendar" size={54} style={{ float: 'right' }} />
           <div className="eyebrow">Programme starts</div>
           <div className="big">In {plan.daysUntil} day{plan.daysUntil > 1 ? 's' : ''}</div>
-          <div className="muted">Week 1 begins {fmtDate(state.startDate + 'T00:00')}. Use the time to do your Day 0 test.</div>
-          <button className="btn primary block" style={{ marginTop: 16 }} onClick={() => start('test', { point: 'd0' })} disabled={!!active}>
-            <Icon name="play" size={18} /> Start Day 0 test
-          </button>
+          {d0Empty ? (
+            <>
+              <div className="muted">Week 1 begins {fmtDate(state.startDate + 'T00:00')}. Use the time to do your Day 0 test.</div>
+              <TestButtons start={start} disabled={!!active} beginner={state.profile?.level === 'new'} />
+            </>
+          ) : (
+            <>
+              <div className="muted">Day 0 test done ✓ Your exercises are set to your level. Week 1 begins {fmtDate(state.startDate + 'T00:00')}.</div>
+              <button className="btn block" style={{ marginTop: 16 }} onClick={() => setPreview(weekSessions(state.profile, null).find((x) => x !== 'rest'))}>Preview your first session</button>
+            </>
+          )}
         </div>
       )}
 
@@ -162,7 +169,7 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
           </div>
           <div className="row" style={{ marginTop: 10 }}>
             <div className="progress grow"><i style={{ width: `${(plan.rawWeek / (TOTAL_WEEKS + plan.schedule.foundationWeeks)) * 100}%` }} /></div>
-            <span className="muted tiny">{workoutsInWeek(state.workouts, state.startDate, plan.rawWeek).filter((w) => w.sessionId !== 'match').length} of {plan.schedule.days} sessions this week</span>
+            <span className="muted tiny">{workoutsInWeek(state.workouts, state.startDate, plan.rawWeek).filter(isTraining).length} of {plan.schedule.days} sessions this week</span>
           </div>
         </>
       )}
@@ -179,7 +186,7 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
       )}
 
       {d0Empty && plan.status === 'active' && (
-        <button className="card tap" style={{ marginTop: 14 }} onClick={() => start('test', { point: 'd0' })} disabled={!!active}>
+        <button className="card tap" style={{ marginTop: 14 }} onClick={() => start('test', { point: 'd0', quick: state.profile?.level === 'new' })} disabled={!!active}>
           <div className="row between">
             <div>
               <div className="h3">Log your Day 0 test</div>
@@ -198,7 +205,7 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
               <div className="row"><Icon3D name="calendar" size={38} /><div className="grow"><div className="h3">Do a different session</div><div className="muted small">Swapped days, missed sessions</div></div><Icon name="chevron" /></div>
             </button>
             <button className="card tap" onClick={() => setMatch(true)}>
-              <div className="row"><Icon3D name="football" size={38} /><div className="grow"><div className="h3">Log a football match</div><div className="muted small">Replaces Wednesday or Saturday</div></div><Icon name="chevron" /></div>
+              <div className="row"><Icon3D name="football" size={38} /><div className="grow"><div className="h3">Log a football match</div><div className="muted small">Keep a record of your games</div></div><Icon name="chevron" /></div>
             </button>
           </div>
         </>
@@ -234,6 +241,13 @@ export default function Today({ onStartWorkout, onResume, onGo }) {
       )}
     </div>
   )
+}
+
+// Day 0 test: quick (~15 min) or full (60–75 min). Beginners get quick first.
+function TestButtons({ start, disabled, beginner }) {
+  const quick = <button key="q" className={`btn ${beginner ? 'primary' : ''} block`} onClick={() => start('test', { point: 'd0', quick: true })} disabled={disabled}><Icon name="play" size={18} /> Quick test · 15 min</button>
+  const full = <button key="f" className={`btn ${beginner ? '' : 'primary'} block`} onClick={() => start('test', { point: 'd0' })} disabled={disabled}><Icon name="play" size={18} /> Full test · 60–75 min</button>
+  return <div className="stack" style={{ marginTop: 16, gap: 8 }}>{beginner ? [quick, full] : [full, quick]}</div>
 }
 
 export function SessionPreview({ sessionId, week, foundation, onClose }) {

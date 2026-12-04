@@ -55,6 +55,9 @@ export default function App() {
     return () => clearTimeout(id)
   }, [toast])
   const [tab, setTab] = useState('today')
+  // after logging in (or switching account), start on Today
+  const accountToken = state.settings?.account?.token
+  useEffect(() => { if (accountToken) setTab('today') }, [accountToken])
   const [inWorkout, setInWorkout] = useState(!!state.active)
   const [replay, setReplay] = useState(false)
   const [libId, setLibId] = useState(null)
@@ -120,7 +123,7 @@ export default function App() {
         </>
       )}
       {toast && (
-        <button className="toast" onClick={() => { setToast(null); setInWorkout(false); setTab('progress') }}>
+        <button className="toast" style={inWorkout ? { bottom: 'auto', top: 'calc(var(--safe-top) + 96px)' } : undefined} onClick={() => { setToast(null); if (!inWorkout) setTab('progress') }}>
           <Icon3D name={toast.icon} size={42} />
           <span style={{ textAlign: 'left' }}><span className="eyebrow accent">Badge unlocked</span><br /><b>{toast.title}</b><br /><span className="muted tiny">{toast.desc}</span></span>
         </button>

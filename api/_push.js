@@ -55,7 +55,7 @@ export function recapFor(rec, data, local) {
   if (plan.status !== 'active') return null
   const monday = ymdShift(local, -6)
   const done = (data.workouts || []).filter((w) => {
-    if (w.sessionId === 'match') return false
+    if (w.sessionId === 'match' || (w.sessionId === 'test' && (w.point === 'd0' || !w.point))) return false
     const day = localNow(rec.tz, new Date(w.startedAt)).ymd
     return day >= monday && day <= local.ymd
   }).length

@@ -1,5 +1,5 @@
 import { useStore } from '../lib/store'
-import { METRICS, TEST_POINTS, LEVELS } from '../data/tests'
+import { METRICS, TEST_POINTS, LEVELS, metricIssue } from '../data/tests'
 
 const toNum = (v, time) => {
   if (v == null || v === '') return null
@@ -60,14 +60,17 @@ export default function TestForm({ point }) {
                 {idx > 0 && m.ms[idx - 1] !== '—' && <div className="tiny accent">Target: {m.ms[idx - 1]}</div>}
                 {delta}
               </div>
-              <input
-                className="cell-input"
-                style={{ width: 96, flex: 'none' }}
-                inputMode={m.time ? 'text' : 'decimal'}
-                placeholder={m.time ? '12:30' : '—'}
-                value={values[m.id] ?? ''}
-                onChange={(e) => set(m.id, e.target.value)}
-              />
+              <div style={{ flex: 'none', textAlign: 'right' }}>
+                <input
+                  className={`cell-input ${metricIssue(m.id, values[m.id]) ? 'warn' : ''}`}
+                  style={{ width: 96 }}
+                  inputMode={m.time ? 'text' : 'decimal'}
+                  placeholder={m.time ? '12:30' : '—'}
+                  value={values[m.id] ?? ''}
+                  onChange={(e) => set(m.id, e.target.value)}
+                />
+                {metricIssue(m.id, values[m.id]) && <div className="tiny warn-text">{metricIssue(m.id, values[m.id])}</div>}
+              </div>
             </div>
           </div>
         )

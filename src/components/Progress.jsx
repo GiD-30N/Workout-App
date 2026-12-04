@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store'
-import { TOTAL_WEEKS, workoutsInWeek, dayPlan } from '../lib/programme'
+import { TOTAL_WEEKS, workoutsInWeek, dayPlan, isTraining } from '../lib/programme'
 import { TEST_POINTS, METRICS } from '../data/tests'
 import { fmtDate, fmtTime, fmtDuration, fmtMinutes, fmtDateTime } from '../lib/date'
 import { Sheet, Icon } from './ui'
@@ -37,7 +37,7 @@ export default function Progress({ unlocked = [] }) {
   const [showOpens, setShowOpens] = useState(false)
   const [detail, setDetail] = useState(null)
 
-  const training = state.workouts.filter((w) => w.sessionId !== 'match')
+  const training = state.workouts.filter(isTraining)
   const totalSec = state.workouts.reduce((a, w) => a + (w.durationSec || 0), 0)
   const plan = dayPlan(state.startDate, new Date(), state.profile)
   const weights = [...state.weights].sort((a, b) => new Date(a.at) - new Date(b.at))
@@ -59,7 +59,7 @@ export default function Progress({ unlocked = [] }) {
           <div className="eyebrow">{plan.status === 'active' ? (plan.foundation ? `Starter week ${plan.foundation}` : `Week ${plan.week} of ${TOTAL_WEEKS}`) : 'Your record'}</div>
           <div className="h1">Progress</div>
         </div>
-        {level && <span className="chip accent">{level}</span>}
+        {level && <span className="chip accent" title="Your fitness level from your Day 0 test">Fitness: {level}</span>}
       </div>
 
       <div className="kpis">
@@ -68,7 +68,7 @@ export default function Progress({ unlocked = [] }) {
         <div className="kpi"><div className="v">{lastW && firstW ? `${lastW - firstW >= 0 ? '+' : ''}${(lastW - firstW).toFixed(1)}` : '—'}</div><div className="l">kg change</div></div>
       </div>
 
-      <div style={{ marginTop: 10 }}><StreakCard streak={streaks(state.workouts)} /></div>
+      <div style={{ marginTop: 10 }}><StreakCard streak={streaks(state.workouts, state.startDate, state.profile)} /></div>
 
       {/* Bodyweight */}
       <div className="section-title"><span className="row"><Icon3D name="chart" size={30} /><span className="h2">Bodyweight</span></span>{lastW && <span className="muted small">Latest {lastW} kg</span>}</div>

@@ -1,3 +1,5 @@
+import { metricIssue } from './tests.js'
+
 // Difficulty ladders: each core movement goes from easiest to hardest.
 // Your Day 0 test picks your starting step; logged reps move you up or down.
 // reps = target range for that step (sets come from the phase); per = 'side' | 'leg'
@@ -5,7 +7,7 @@
 
 const T = (tests, id) => {
   const v = tests?.[id]
-  if (v == null || v === '') return null
+  if (v == null || v === '' || metricIssue(id, v)) return null
   const n = parseFloat(String(v).replace(',', '.'))
   return Number.isNaN(n) ? null : n
 }

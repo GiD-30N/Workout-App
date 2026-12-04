@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../lib/store'
 import { WARMUP, COOLDOWN } from '../data/sessions'
-import { METRICS, TEST_FLOW } from '../data/tests'
+import { METRICS, TEST_FLOW, QUICK_TEST_FLOW, metricIssue } from '../data/tests'
 import { fmtDuration, fmtRest } from '../lib/date'
 import { beep, unlockAudio } from '../lib/sound'
 import { autoIPhoneTimer } from '../lib/iphone'
@@ -20,12 +20,14 @@ function warmSteps(list, section, listKey) {
   }))
 }
 
-export function buildSteps(plan, isTest) {
+export function buildSteps(plan, isTest, quick = false) {
   const steps = []
   if (isTest) {
-    for (const item of TEST_FLOW) {
+    for (const item of quick ? QUICK_TEST_FLOW : TEST_FLOW) {
       if (item === 'warmup') steps.push(...warmSteps(WARMUP, 'Warm-up', 'warmup'))
+      else if (item === 'warmup-short') steps.push(...warmSteps(WARMUP.slice(0, 4), 'Warm-up', 'warmup'))
       else if (item === 'cooldown') steps.push(...warmSteps(plan?.cooldown || COOLDOWN, 'Cool-down', 'cooldown'))
+      else if (item === 'cooldown-short') steps.push(...warmSteps(COOLDOWN.slice(0, 3), 'Cool-down', 'cooldown'))
       else {
         steps.push({ ...item, section: 'Test' })
         if (item.rest) steps.push({ kind: 'rest', section: 'Test', title: 'Rest — recover fully', secs: item.rest })
@@ -207,7 +209,7 @@ function RepCounter({ step, active, workouts, onDone }) {
 export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish, onNeedSetup, onLevel }) {
   const { state, update } = useStore()
   const active = state.active
-  const steps = useMemo(() => buildSteps(plan, isTest), [plan, isTest])
+  const steps = useMemo(() => buildSteps(plan, isTest, !!active?.quick), [plan, isTest, active?.quick])
   const i = Math.min(active.step || 0, steps.length - 1)
   const step = steps[i]
   const interval = state.active?.interval?.step === i
@@ -288,8 +290,8 @@ export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish,
             const m = METRICS.find((x) => x.id === id)
             return (
               <div className="row" key={id}>
-                <span className="small grow">{m.label} <span className="muted tiny">({m.unit})</span></span>
-                <input className="cell-input" style={{ width: 100 }} inputMode="decimal" value={testVals[id] ?? ''} onChange={(e) => setTest(id, e.target.value)} />
+                <span className="small grow">{m.label} <span className="muted tiny">({m.unit})</span>{metricIssue(id, testVals[id]) && <span className="tiny warn-text" style={{ display: 'block' }}>{metricIssue(id, testVals[id])}</span>}</span>
+                <input className={`cell-input ${metricIssue(id, testVals[id]) ? 'warn' : ''}`} style={{ width: 100 }} inputMode="decimal" value={testVals[id] ?? ''} onChange={(e) => setTest(id, e.target.value)} />
               </div>
             )
           })}
@@ -303,10 +305,11 @@ export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish,
         <div className="stack">
           <div className="row">
             <span className="small grow">{step.kind === 'maxreps' ? 'How many clean reps?' : `Result (${METRICS.find((m) => m.id === step.id)?.unit})`}</span>
-            <input className="cell-input" style={{ width: 110, height: 48, fontSize: 20 }} inputMode="decimal" placeholder={step.placeholder || '0'}
+            <input className={`cell-input ${metricIssue(step.id, testVals[step.id]) ? 'warn' : ''}`} style={{ width: 110, height: 48, fontSize: 20 }} inputMode="decimal" placeholder={step.placeholder || '0'}
               value={testVals[step.id] ?? ''} onChange={(e) => setTest(step.id, e.target.value)} />
           </div>
-          <button className="btn primary block" onClick={() => go(i + 1)} disabled={!testVals[step.id]}>Save &amp; next</button>
+          {metricIssue(step.id, testVals[step.id]) && <div className="tiny warn-text">{metricIssue(step.id, testVals[step.id])}</div>}
+          <button className="btn primary block" onClick={() => go(i + 1)} disabled={!testVals[step.id] || !!metricIssue(step.id, testVals[step.id])}>Save &amp; next</button>
         </div>
       )
       break

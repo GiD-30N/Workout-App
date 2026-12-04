@@ -1,21 +1,29 @@
 import { ymd } from './date'
 import { toNum } from '../components/TestForm'
 import { weekNumber } from './date'
+import { dayPlan, isTraining } from './programme'
 
 const DAY = 864e5
 
-// Training-day streak: a day counts if anything was logged. Sundays (rest day)
-// never break a streak, and today doesn't break it until it's over.
-export function streaks(workouts) {
-  const days = new Set(workouts.map((w) => ymd(new Date(w.startedAt))))
+
+// Training streak, following the user's own schedule: every training session
+// adds 1; a planned training day with nothing logged breaks it; rest days
+// never do, and today doesn't until it's over.
+export function streaks(workouts, startDate, profile = {}) {
+  const days = new Set(workouts.filter(isTraining).map((w) => ymd(new Date(w.startedAt))))
+  const today = ymd(new Date())
   const walk = (from) => {
     let n = 0
-    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate())
+    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate(), 12)
     for (let i = 0; i < 400; i++) {
       const key = ymd(d)
       if (days.has(key)) n++
-      else if (d.getDay() === 0 || (i === 0 && key === ymd(new Date()))) { /* rest day or today: skip */ }
-      else break
+      else if (key === today) { /* today isn't over yet */ }
+      else if (startDate) {
+        const plan = dayPlan(startDate, d, profile)
+        if (plan.status !== 'active') break // before the programme started
+        if (plan.sessionId !== 'rest') break // a planned training day was missed
+      } else if (d.getDay() !== 0) break
       d.setTime(d.getTime() - DAY)
     }
     return n
@@ -42,8 +50,8 @@ export const BADGES = [
   { id: 'first', icon: 'dumbbell', title: 'First rep', desc: 'Finish your first workout', test: (s) => s.training.length >= 1 },
   { id: 'day0', icon: 'target', title: 'Baseline set', desc: 'Log your Day 0 test', test: (s) => filled(s.state.tests.d0) },
   { id: 'week', icon: 'calendar', title: 'Full week', desc: '6 sessions in one programme week', test: (s) => s.bestWeek >= 6 },
-  { id: 'streak7', icon: 'bolt', title: 'On fire', desc: '7-day training streak', test: (s) => s.streak.best >= 7 },
-  { id: 'streak21', icon: 'bolt', title: 'Unstoppable', desc: '21-day training streak', test: (s) => s.streak.best >= 21 },
+  { id: 'streak7', icon: 'bolt', title: 'On fire', desc: '7 training sessions in a row', test: (s) => s.streak.best >= 7 },
+  { id: 'streak21', icon: 'bolt', title: 'Unstoppable', desc: '21 training sessions in a row', test: (s) => s.streak.best >= 21 },
   { id: 'w10', icon: 'dumbbell', title: '10 workouts', desc: 'Finish 10 workouts', test: (s) => s.training.length >= 10 },
   { id: 'w25', icon: 'dumbbell', title: '25 workouts', desc: 'Finish 25 workouts', test: (s) => s.training.length >= 25 },
   { id: 'w50', icon: 'dumbbell', title: '50 workouts', desc: 'Finish 50 workouts', test: (s) => s.training.length >= 50 },
@@ -63,7 +71,7 @@ export const BADGES = [
 ]
 
 export function computeStats(state, proteinTarget) {
-  const training = state.workouts.filter((w) => w.sessionId !== 'match')
+  const training = state.workouts.filter(isTraining)
   const hours = state.workouts.reduce((a, w) => a + (w.durationSec || 0), 0) / 3600
   const ws = [...state.weights].sort((a, b) => new Date(a.at) - new Date(b.at))
   const gain = ws.length >= 2 ? ws[ws.length - 1].kg - ws[0].kg : 0
@@ -73,7 +81,7 @@ export function computeStats(state, proteinTarget) {
   const proteinDays = proteinTarget
     ? Object.values(state.food || {}).filter((d) => (d.items || []).reduce((a, i) => a + i.protein * i.qty, 0) >= proteinTarget).length
     : 0
-  return { state, training, hours, gain, bestWeek, streak: streaks(state.workouts), proteinDays }
+  return { state, training, hours, gain, bestWeek, streak: streaks(state.workouts, state.startDate, state.profile), proteinDays }
 }
 
 export function unlockedBadges(stats) {

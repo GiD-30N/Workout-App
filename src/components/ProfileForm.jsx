@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store'
-import { GOALS, SPORTS, ftInToCm, cmToFtIn } from '../lib/profile'
+import { GOALS, SPORTS, ftInToCm, cmToFtIn, profileIssue } from '../lib/profile'
 import { gluteFocus } from '../lib/programme'
 
 // Profile fields; saves as you type. Used at sign-up and in Help.
@@ -39,11 +39,13 @@ export default function ProfileForm() {
       <div className="row">
         <div className="grow">
           <div className="eyebrow" style={{ marginBottom: 6 }}>Age</div>
-          <input className="input" inputMode="numeric" value={p.age ?? ''} onChange={(e) => set({ age: num(e.target.value) })} placeholder="22" />
+          <input className="input" inputMode="numeric" value={p.age ?? ''} onChange={(e) => set({ age: num(e.target.value) })} placeholder="e.g. 22" />
+          {profileIssue('age', p.age) && <div className="tiny warn-text">{profileIssue('age', p.age)}</div>}
         </div>
         <div className="grow">
           <div className="eyebrow" style={{ marginBottom: 6 }}>Weight (kg)</div>
-          <input className="input" inputMode="decimal" value={p.weightKg ?? ''} onChange={(e) => set({ weightKg: num(e.target.value) })} placeholder="70" />
+          <input className="input" inputMode="decimal" value={p.weightKg ?? ''} onChange={(e) => set({ weightKg: num(e.target.value) })} placeholder="e.g. 70" />
+          {profileIssue('weightKg', p.weightKg) && <div className="tiny warn-text">{profileIssue('weightKg', p.weightKg)} kg</div>}
         </div>
       </div>
 
@@ -55,13 +57,14 @@ export default function ProfileForm() {
           </div>
         </div>
         {unit === 'cm' ? (
-          <input className="input" inputMode="numeric" value={p.heightCm ?? ''} onChange={(e) => set({ heightCm: num(e.target.value) })} placeholder="178" />
+          <input className="input" inputMode="numeric" value={p.heightCm ?? ''} onChange={(e) => set({ heightCm: num(e.target.value) })} placeholder="e.g. 178" />
         ) : (
           <div className="row">
             <input className="input" inputMode="numeric" defaultValue={p.heightCm ? ft : ''} onChange={(e) => set({ heightCm: ftInToCm(e.target.value, inch) })} placeholder="5 ft" />
             <input className="input" inputMode="numeric" defaultValue={p.heightCm ? inch : ''} onChange={(e) => set({ heightCm: ftInToCm(ft, e.target.value) })} placeholder="10 in" />
           </div>
         )}
+        {profileIssue('heightCm', p.heightCm) && <div className="tiny warn-text">{profileIssue('heightCm', p.heightCm)} cm</div>}
       </div>
 
       <div>

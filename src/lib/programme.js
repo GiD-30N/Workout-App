@@ -122,6 +122,10 @@ export function buildSession(sessionId, week, levels = {}, profile = {}, opts = 
   return { ...s, phase, week, exercises, lighter, foundation: found, minutes: found ? '30–40' : s.minutes, cooldown: cooldownFor(profile), glutes: gluteFocus(profile) && !!GLUTE_PLAN_IDS[sessionId] }
 }
 
+// A real training session: not a football match and not the Day 0 baseline test
+// (retests in weeks 4/8/12 replace a training day, so they do count).
+export const isTraining = (w) => w.sessionId !== 'match' && !(w.sessionId === 'test' && (w.point === 'd0' || !w.point))
+
 export function workoutsInWeek(workouts, startDate, week) {
   return workouts.filter((w) => weekNumber(startDate, new Date(w.startedAt)) === week)
 }

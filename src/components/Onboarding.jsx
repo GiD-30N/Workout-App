@@ -49,11 +49,13 @@ export default function Onboarding({ onDone, replay = false }) {
       <HelpHeading eyebrow="Step 1 of 3" title="About you" style={big}
         help="Used to set your daily calorie and protein targets and your training focus. Only you can see it, and you can change it any time in Help." />
       <ProfileForm />
+      {!(state.profile?.age && state.profile?.weightKg && state.profile?.heightCm) && <p className="muted small" style={{ marginTop: 10 }}>Add your age, weight and height for personal food targets — or skip for now.</p>}
     </>,
     <>
       <HelpHeading eyebrow="Step 2 of 3" title="Your week" style={big}
         help={<>12 weeks in 3 phases: weeks 1–4 Foundation, 5–8 Build, 9–12 Power. The last training day of weeks 4, 8 and 12 is a retest so you can see your progress. Change your days any time in Help.</>} />
       <ScheduleForm />
+      {!state.profile?.level && <p className="small" style={{ color: 'var(--orange)', marginTop: 10 }}>Pick how fit you are to continue.</p>}
     </>,
     <>
       <HelpHeading eyebrow={replay ? 'Start date' : 'Step 3 of 3'} title="When do you start?" style={big}
@@ -95,13 +97,13 @@ export default function Onboarding({ onDone, replay = false }) {
         {replay ? (
           <button className="icon-btn" onClick={onDone} aria-label="Close"><Icon name="close" /></button>
         ) : (
-          !last && <button className="muted small" onClick={() => setI(slides.length - 1)} style={{ padding: '0 4px' }}>Skip</button>
+          null
         )}
       </div>
       <div className="onb-body" key={i}>{slides[i]}</div>
       <div className="row" style={{ marginTop: 20 }}>
         {i > 0 && <button className="btn" onClick={() => setI(i - 1)} aria-label="Back"><Icon name="back" /></button>}
-        <button className="btn primary grow" onClick={() => (last ? finish() : setI(i + 1))} disabled={last && choice === 'custom' && !custom}>
+        <button className="btn primary grow" onClick={() => (last ? finish() : setI(i + 1))} disabled={(last && choice === 'custom' && !custom) || (i === 2 && !state.profile?.level)}>
           {last ? (replay ? 'Save' : 'Let’s go') : i === 0 ? 'Get started' : 'Next'}
         </button>
       </div>

@@ -301,7 +301,7 @@ export function AdminPage({ AuthForm }) {
     <>
       <div className="row between" style={{ marginBottom: 14 }}>
         <div><div className="eyebrow">Athlete 12</div><div className="h1">Admin</div></div>
-        <a className="btn ghost sm" href="/">Open app</a>
+        <button className="btn ghost sm" onClick={() => replaceAll({})}>Log out</button>
       </div>
       <OwnerStats />
     </>,

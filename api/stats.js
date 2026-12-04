@@ -136,7 +136,7 @@ export default async function handler(req, res) {
   const recent = []
   users.forEach((u, i) => {
     const d = datas[i]
-    const ws = (d?.workouts || []).filter((w) => w.sessionId !== 'match')
+    const ws = (d?.workouts || []).filter((w) => w.sessionId !== 'match' && !(w.sessionId === 'test' && (w.point === 'd0' || !w.point)))
     const last7 = ws.filter((w) => now - new Date(w.startedAt).getTime() < 7 * DAY)
     workoutsTotal += ws.length
     workouts7 += last7.length
