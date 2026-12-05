@@ -23,6 +23,10 @@ const CodeInput = ({ value, onChange }) => (
     onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))} style={{ fontSize: 24, letterSpacing: 8, textAlign: 'center' }} />
 )
 
+// Common email typos → suggestion ("gmial.com" → "gmail.com")
+const DOMAIN_FIXES = { 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gmaill.com': 'gmail.com', 'gnail.com': 'gmail.com', 'yaho.com': 'yahoo.com', 'yahoo.co': 'yahoo.com', 'yahooo.com': 'yahoo.com', 'hotmial.com': 'hotmail.com', 'hotmail.co': 'hotmail.com', 'outlok.com': 'outlook.com', 'icloud.co': 'icloud.com' }
+const suggestEmail = (e) => { const [u, d] = String(e).trim().toLowerCase().split('@'); return d && DOMAIN_FIXES[d] ? `${u}@${DOMAIN_FIXES[d]}` : null }
+
 const Link = ({ children, onClick }) => (
   <button type="button" onClick={onClick} style={{ background: 'none', border: 0, padding: 0, color: 'var(--accent)', fontWeight: 700, font: 'inherit', cursor: 'pointer' }}>{children}</button>
 )
@@ -30,7 +34,7 @@ const Link = ({ children, onClick }) => (
 // Sign up · Log in · Verify email · Forgot password · Reset password
 export function AuthForm({ initial = 'signup', admin = false }) {
   const { state, update, replaceAll } = useStore()
-  const [mode, setMode] = useState(initial) // signup | login | verify | forgot | reset | choose
+  const [mode, setMode] = useState(initial) // signup | check | login | verify | forgot | reset | choose
   const [email, setEmail] = useState(state.settings?.account?.email || '')
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
@@ -75,6 +79,8 @@ export function AuthForm({ initial = 'signup', admin = false }) {
     if (busy) return
     if (mode === 'signup') {
       if (!pwOk) return setErr(pw.length < 8 ? 'Use a password with at least 8 characters.' : 'The passwords don’t match.')
+      setErr(''); setMode('check') // "Is this your email?" before sending the code
+    } else if (mode === 'check') {
       run(async () => { const r = await authApi('signup', { email, password: pw }); if (r.token) await finish(r); else { setMode('verify'); setNote('') } })
     } else if (mode === 'login') {
       run(async () => finish(await authApi('login', { email, password: pw })))
@@ -100,6 +106,25 @@ export function AuthForm({ initial = 'signup', admin = false }) {
           update((s) => ({ settings: { ...(s.settings || {}), account: auth, lastSyncAt: at } }))
         })}>Keep this phone’s progress</button>
       </div>
+    )
+  }
+
+  if (mode === 'check') {
+    const fix = suggestEmail(email)
+    return (
+      <form className="stack" onSubmit={submit} noValidate>
+        <div className="h1">Is this your email?</div>
+        <p className="muted" style={{ margin: 0 }}>We’ll send a 6-digit code here to confirm it’s you.</p>
+        <div className="card" style={{ textAlign: 'center', fontSize: 19, fontWeight: 700, wordBreak: 'break-all', padding: '18px 14px' }}>{email.trim()}</div>
+        {fix && (
+          <button type="button" className="card tap tight small" style={{ borderColor: 'var(--accent)', textAlign: 'left' }} onClick={() => setEmail(fix)}>
+            Did you mean <b>{fix}</b>? <span className="accent">Tap to use it</span>
+          </button>
+        )}
+        {err && <div className="small" style={{ color: 'var(--orange)' }}>{err}</div>}
+        <button className="btn primary block" type="submit" style={{ height: 54 }} disabled={busy}>{busy ? 'Please wait…' : 'Yes, send the code'}</button>
+        <button type="button" className="btn ghost block" disabled={busy} onClick={() => { setMode('signup'); setErr('') }}>No, edit my email</button>
+      </form>
     )
   }
 

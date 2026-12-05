@@ -262,6 +262,24 @@ export function OwnerStats() {
           </div>
         </div>
       )}
+      {tab === 'users' && d.pending?.length > 0 && (
+        <>
+          <div className="muted small" style={{ marginTop: 4 }}>Never confirmed their email — often a typo’d address. Not counted in your stats.</div>
+          <div className="card" style={{ padding: '4px 14px' }}>
+            <div className="list">
+              {d.pending.map((u) => (
+                <button className="li" key={u.id} onClick={() => { setNote(''); setUserId(u.id) }} style={{ width: '100%', textAlign: 'left', background: 'none', border: 0, color: 'inherit', alignItems: 'flex-start', opacity: 0.75 }}>
+                  <div className="grow" style={{ minWidth: 0 }}>
+                    <div className="small" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{u.email}</div>
+                    <div className="muted tiny">Tried {u.joined ? fmtDateTime(u.joined) : '—'}</div>
+                  </div>
+                  <span className="chip tiny" style={{ color: '#ffb37a', borderColor: 'rgba(255,138,61,.5)' }}>Unconfirmed</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
       {tab === 'admins' && <AdminsTab d={d} setD={setD} openUser={(id) => { setNote(''); setUserId(id) }} />}
       {tab === 'fb' && <FeedbackList items={d.feedback} onChange={(feedback, unread) => setD({ ...d, feedback, unread })} />}
     </div>

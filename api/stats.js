@@ -127,8 +127,13 @@ export default async function handler(req, res) {
   // admin accounts aren't athletes: leave them out of every number and list
   const adminSet = [...masters(), ...(await extraAdmins())]
   const isAthlete = (u) => u && !adminSet.includes(String(u.email).toLowerCase())
-  const userKeys = allKeys.filter((_, i) => isAthlete(allUsers[i]))
-  const users = allUsers.filter(isAthlete)
+  // signed up but never entered their email code (often a typo'd address): listed
+  // with a badge, but left out of every count
+  const isPending = (u) => u.verified === false
+  const pendingList = allKeys.map((k, i) => [k, allUsers[i]]).filter(([, u]) => isAthlete(u) && isPending(u))
+    .map(([k, u]) => ({ id: k.slice(5), email: u.email, joined: u.createdAt, workouts: 0, last: null, pending: true }))
+  const userKeys = allKeys.filter((_, i) => isAthlete(allUsers[i]) && !isPending(allUsers[i]))
+  const users = allUsers.filter((u) => isAthlete(u) && !isPending(u))
   const datas = (await mget(userKeys.map((k) => `athlete12:user:${k.slice(5)}`))).map((d) => d?.data || null)
 
   let workoutsTotal = 0, workouts7 = 0, active7 = 0, onboarded = 0, tested = 0
@@ -162,6 +167,7 @@ export default async function handler(req, res) {
     onboarded, tested, active7, workouts7, workoutsTotal, pushSubs,
     days: tally(days), levels: tally(levels), goals: tally(goals), sexes: tally(sexes),
     recent: recent.slice(0, 100),
+    pending: pendingList.sort((a, b) => new Date(b.joined) - new Date(a.joined)).slice(0, 100),
     feedback,
     unread: allFeedback.filter((f) => !f.read).length,
     me: { email: me, role: myRole },
