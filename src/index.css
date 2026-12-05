@@ -283,3 +283,14 @@ a.btn { text-decoration: none; color: inherit; }
 
 .warn-text { color: #ff8a5c; margin-top: 4px; }
 .cell-input.warn, .input.warn { border-color: #ff8a5c; }
+
+/* Settings: compact grouped list */
+.set-group { margin-top: 18px; }
+.set-label { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 4px 8px; }
+.set-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.set-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; background: none; border: 0; color: inherit; text-align: left; font: inherit; min-height: 56px; }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-row:active { background: rgba(255,255,255,.04); }
+.set-row .t { font-weight: 700; font-size: 15px; }
+.set-row .s { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+.set-row.danger .t { color: #ff6b6b; }

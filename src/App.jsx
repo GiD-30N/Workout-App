@@ -26,7 +26,7 @@ const TABS = [
   ['food', 'Food', 'bowl'],
   ['library', 'Library', 'dumbbell'],
   ['progress', 'Progress', 'chart'],
-  ['help', 'Help', 'help'],
+  ['help', 'Settings', 'gear'],
 ]
 
 export default function App() {

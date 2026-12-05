@@ -220,7 +220,7 @@ function logOut(state, replaceAll) {
 
 // Account card content for Help
 // Delete my account: needs the password, removes everything from the server and this phone
-function DeleteAccount({ acc, replaceAll, onCancel }) {
+export function DeleteAccount({ acc, replaceAll, onCancel }) {
   const [pw, setPw] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -280,6 +280,23 @@ export function AccountPanel() {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+// Log out button with a short confirmation (last item on the Settings screen)
+export function LogoutButton() {
+  const { state, replaceAll } = useStore()
+  const [confirm, setConfirm] = useState(false)
+  if (!state.settings?.account?.token) return null
+  if (!confirm) return <button className="btn block" style={{ color: 'var(--orange)', height: 52 }} onClick={() => setConfirm(true)}>Log out</button>
+  return (
+    <div className="card stack">
+      <div className="small"><b>Log out?</b> {state.active ? <span style={{ color: 'var(--orange)' }}>Your workout in progress will be lost — finish it first if you want to keep it. </span> : null}Log back in any time to pick up where you left off.</div>
+      <div className="row">
+        <button className="btn primary block" onClick={() => logOut(state, replaceAll)}>Log out</button>
+        <button className="btn ghost block" onClick={() => setConfirm(false)}>Cancel</button>
+      </div>
     </div>
   )
 }

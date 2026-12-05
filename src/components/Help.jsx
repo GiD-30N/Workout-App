@@ -12,7 +12,7 @@ import { InstallCard, AndroidTimerAlerts } from './Install'
 import { isIOS, isAndroid } from '../lib/device'
 import { FeedbackForm } from './Owner'
 import { scheduleOf } from '../lib/programme'
-import { AccountPanel } from './Account'
+import { DeleteAccount, LogoutButton } from './Account'
 
 export default function Help({ guideId, setGuideId, onReplay }) {
   const { state, replaceAll } = useStore()
@@ -20,7 +20,6 @@ export default function Help({ guideId, setGuideId, onReplay }) {
   const [confirmReset, setConfirmReset] = useState(false)
   const [setup, setSetup] = useState(false)
   const [sheet, setSheet] = useState(null)
-  const [showGuides, setShowGuides] = useState(false)
   const fileRef = useRef(null)
   const guide = GUIDES.find((g) => g.id === guideId)
 
@@ -55,7 +54,7 @@ export default function Help({ guideId, setGuideId, onReplay }) {
     return (
       <div className="screen">
         <button className="row muted small" style={{ marginBottom: 10 }} onClick={() => setGuideId(null)}>
-          <Icon name="back" size={18} /> Help
+          <Icon name="back" size={18} /> Settings
         </button>
         <Icon3D name={guide.icon} size={56} style={{ float: 'right' }} />
         <div className="eyebrow">Guide</div>
@@ -65,135 +64,114 @@ export default function Help({ guideId, setGuideId, onReplay }) {
     )
   }
 
+  const acc = state.settings?.account
+  const p = state.profile || {}
+  const sc = scheduleOf(p)
+  const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  const close = () => { setSheet(null); setMsg(''); setConfirmReset(false) }
+  const detailsSub = [p.age && `${p.age} yrs`, p.heightCm && `${p.heightCm} cm`, p.weightKg && `${p.weightKg} kg`].filter(Boolean).join(' · ') || 'Add your age, height and weight'
+  const remSub = state.settings?.push?.on ? `Notifications on · ${state.settings?.reminders?.time || '06:30'}` : state.settings?.reminders?.addedAt ? `In your calendar · ${state.settings.reminders.time}` : 'Off'
+
+  const Row = ({ icon, title, sub, onClick, danger }) => (
+    <button className={`set-row ${danger ? 'danger' : ''}`} onClick={onClick}>
+      <Icon3D name={icon} size={30} />
+      <div className="grow" style={{ minWidth: 0 }}>
+        <div className="t">{title}</div>
+        {sub && <div className="s" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sub}</div>}
+      </div>
+      <Icon name="chevron" size={16} />
+    </button>
+  )
+  const Group = ({ label, children }) => (
+    <div className="set-group">
+      <div className="set-label">{label}</div>
+      <div className="set-card">{children}</div>
+    </div>
+  )
+  const SheetTitle = ({ children }) => <div className="h2" style={{ marginBottom: 12 }}>{children}</div>
+
   return (
     <div className="screen">
-      <div className="screen-head">
-        <div>
-          <div className="eyebrow">Settings & guides</div>
-          <div className="h1">Help</div>
-        </div>
-      </div>
+      <div className="eyebrow">Athlete 12</div>
+      <div className="h1" style={{ marginBottom: 4 }}>Settings</div>
 
-      <div className="section-title"><span className="h2">Account</span></div>
-      <div className="card"><AccountPanel /></div>
-
-      <div className="section-title"><span className="h2">Settings</span></div>
-      <button className="card tap" onClick={() => setSheet('profile')}>
-        <div className="row">
-          <Icon3D name="target" size={42} />
-          <div className="grow">
-            <div className="h3">{state.profile?.name ? state.profile.name : 'Your details'}</div>
-            <div className="muted small">{state.profile?.age ? `${state.profile.age} yrs · ${state.profile.heightCm || '—'} cm · ${state.profile.weightKg || '—'} kg` : 'Age, height, weight and goal — sets your food targets'}</div>
+      {acc?.token && (
+        <div className="card tight row" style={{ marginTop: 10 }}>
+          <Icon3D name="phone" size={40} />
+          <div className="grow" style={{ minWidth: 0 }}>
+            <div className="h3" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name || acc.email}</div>
+            <div className="muted tiny" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name ? `${acc.email} · ` : ''}progress saves automatically</div>
           </div>
-          <Icon name="chevron" size={18} />
         </div>
-      </button>
-      {sheet === 'profile' && <Sheet onClose={() => setSheet(null)}><div className="h2" style={{ marginBottom: 12 }}>Your profile</div><ProfileForm /><button className="btn primary block" style={{ marginTop: 14 }} onClick={() => setSheet(null)}>Done</button></Sheet>}
-
-      <button className="card tap" style={{ marginTop: 10 }} onClick={() => setSheet('schedule')}>
-        <div className="row">
-          <Icon3D name="calendar" size={42} />
-          <div className="grow">
-            <div className="h3">Training schedule</div>
-            <div className="muted small">{(() => { const sc = scheduleOf(state.profile); return `${sc.days} days a week · ${sc.trainDays.map((d) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]).join(', ')}` })()}</div>
-          </div>
-          <Icon name="chevron" size={18} />
-        </div>
-      </button>
-      {sheet === 'schedule' && <Sheet onClose={() => setSheet(null)}><div className="h2" style={{ marginBottom: 12 }}>Training schedule</div><ScheduleForm /><button className="btn primary block" style={{ marginTop: 14 }} disabled={(state.profile?.trainDays?.length ?? scheduleOf(state.profile).days) !== scheduleOf(state.profile).days} onClick={() => setSheet(null)}>Done</button></Sheet>}
-        <button className="card tap" style={{ marginTop: 10 }} onClick={() => setSheet('rem')}>
-          <div className="row">
-            <Icon3D name="bell" size={42} />
-            <div className="grow">
-              <div className="h3">Workout reminders</div>
-              <div className="muted small">{state.settings?.push?.on ? `Notifications on · ${state.settings?.reminders?.time || '06:30'}` : state.settings?.reminders?.addedAt ? `Added to Calendar · ${state.settings.reminders.time}` : 'Get a notification at your training time'}</div>
-            </div>
-            <Icon name="chevron" size={18} />
-          </div>
-        </button>
-      {sheet === 'rem' && <Sheet onClose={() => setSheet(null)}><Reminders /></Sheet>}
-      {isAndroid() && (
-        <>
-          <div style={{ marginTop: 10 }}><AndroidTimerAlerts /></div>
-        </>
       )}
-      {isIOS() && <>
-      <button className="card tap" style={{ marginTop: 10 }} onClick={() => setSetup(true)}>
-        <div className="row">
-          <Icon3D name="phone" size={42} />
-          <div className="grow">
-            <div className="h3">iPhone lock-screen timer</div>
-            <div className="muted small">{state.settings?.shortcutReady ? 'On · rests ring even when locked' : 'Set up in 1 minute so rests ring when locked'}</div>
-          </div>
-          <Icon name="chevron" size={18} />
-        </div>
-      </button>
+
+      <Group label="Training">
+        <Row icon="target" title="Your details" sub={detailsSub} onClick={() => setSheet('profile')} />
+        <Row icon="calendar" title="Training schedule" sub={`${sc.days} days a week · ${sc.trainDays.map((d) => DAY[d]).join(', ')}`} onClick={() => setSheet('schedule')} />
+        <Row icon="bell" title="Workout reminders" sub={remSub} onClick={() => setSheet('rem')} />
+        {isIOS() && <Row icon="stopwatch" title="Lock-screen timer" sub={state.settings?.shortcutReady ? 'On · rests ring when locked' : 'Optional · 1-minute setup'} onClick={() => setSetup(true)} />}
+        {isAndroid() && <Row icon="stopwatch" title="Timer alerts" sub="Get alerted when a rest ends" onClick={() => setSheet('alerts')} />}
+      </Group>
+
+      <Group label="Help">
+        <Row icon="book" title="How to use the app" sub="Guides, terms and tips" onClick={() => setSheet('guides')} />
+        <Row icon="bolt" title="Replay intro" sub="Your details, training days and start date" onClick={onReplay} />
+        <Row icon="help" title="Send feedback" sub="Report a bug or share an idea" onClick={() => setSheet('feedback')} />
+        <Row icon="phone" title="Install the app" sub="Add it to your home screen" onClick={() => setSheet('install')} />
+      </Group>
+
+      <Group label="Account & data">
+        <Row icon="chart" title="Your data" sub="Download, import or start over" onClick={() => setSheet('data')} />
+        {acc?.token && <Row icon="trash" title="Delete account" sub="Remove your account for good" danger onClick={() => setSheet('delete')} />}
+      </Group>
+
+      <div style={{ marginTop: 22 }}><LogoutButton /></div>
+      <div className="muted tiny" style={{ textAlign: 'center', marginTop: 14 }}>Athlete 12 · made by Gideon</div>
+
+      {sheet === 'profile' && <Sheet onClose={close}><SheetTitle>Your details</SheetTitle><ProfileForm /><button className="btn primary block" style={{ marginTop: 14 }} onClick={close}>Done</button></Sheet>}
+      {sheet === 'schedule' && <Sheet onClose={close}><SheetTitle>Training schedule</SheetTitle><ScheduleForm /><button className="btn primary block" style={{ marginTop: 14 }} disabled={(p.trainDays?.length ?? sc.days) !== sc.days} onClick={close}>Done</button></Sheet>}
+      {sheet === 'rem' && <Sheet onClose={close}><Reminders /></Sheet>}
+      {sheet === 'alerts' && <Sheet onClose={close}><AndroidTimerAlerts /></Sheet>}
       {setup && <Sheet onClose={() => setSetup(false)}><IPhoneTimerSetup /></Sheet>}
-      </>}
-      <button className="card tap" style={{ marginTop: 10 }} onClick={onReplay}>
-        <div className="row">
-          <Icon3D name="bolt" size={42} />
-          <div className="grow">
-            <div className="h3">Redo setup</div>
-            <div className="muted small">Your details, training days and start date</div>
+      {sheet === 'guides' && (
+        <Sheet onClose={close}>
+          <SheetTitle>How to use the app</SheetTitle>
+          <div className="set-card">
+            {GUIDES.map((g) => <Row key={g.id} icon={g.icon} title={g.title} onClick={() => { close(); setGuideId(g.id) }} />)}
           </div>
-          <Icon name="chevron" size={18} />
-        </div>
-      </button>
-
-      <div className="section-title"><span className="h2">Guides</span></div>
-      <div className="stack">
-        {(showGuides ? GUIDES : GUIDES.slice(0, 3)).map((g) => (
-          <button key={g.id} className="card tap tight" onClick={() => setGuideId(g.id)}>
-            <div className="row">
-              <Icon3D name={g.icon} size={36} />
-              <span className="h3 grow">{g.title}</span>
-              <Icon name="chevron" size={18} />
-            </div>
-          </button>
-        ))}
-        {GUIDES.length > 3 && <button className="btn ghost sm" style={{ alignSelf: 'center' }} onClick={() => setShowGuides(!showGuides)}>{showGuides ? 'Show fewer' : `Show all ${GUIDES.length} guides`}</button>}
-      </div>
-
-      <div className="section-title"><span className="h2">Feedback & install</span></div>
-      <button className="card tap" onClick={() => setSheet('feedback')}>
-        <div className="row">
-          <Icon3D name="help" size={42} />
-          <div className="grow"><div className="h3">Send feedback</div><div className="muted small">Report a bug, suggest an idea or ask a question</div></div>
-          <Icon name="chevron" size={18} />
-        </div>
-      </button>
-      {sheet === 'feedback' && <Sheet onClose={() => setSheet(null)}><div className="h2" style={{ marginBottom: 12 }}>Send feedback</div><FeedbackForm /></Sheet>}
-      <div style={{ marginTop: 10 }} />
-      <InstallCard />
-
-      <div className="section-title"><span className="h2">Your data</span></div>
-      <div className="card stack">
-        <div className="small muted">Your progress saves to your account automatically. You can also download a copy.</div>
-        <div className="row">
-          <button className="btn grow" onClick={exportData}>Download a copy</button>
-          <button className="btn grow" onClick={() => fileRef.current?.click()}>Import a copy</button>
-          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={importData} />
-        </div>
-        {msg && <div className="small accent">{msg}</div>}
-        {confirmReset ? (
+        </Sheet>
+      )}
+      {sheet === 'feedback' && <Sheet onClose={close}><SheetTitle>Send feedback</SheetTitle><FeedbackForm /></Sheet>}
+      {sheet === 'install' && <Sheet onClose={close}><SheetTitle>Install the app</SheetTitle><InstallCard /></Sheet>}
+      {sheet === 'delete' && acc?.token && <Sheet onClose={close}><SheetTitle>Delete account</SheetTitle><DeleteAccount acc={acc} replaceAll={replaceAll} onCancel={close} /></Sheet>}
+      {sheet === 'data' && (
+        <Sheet onClose={close}>
+          <SheetTitle>Your data</SheetTitle>
           <div className="stack">
-            <div className="small"><b>Start the programme over?</b> Your workouts, tests, levels, weights and food log are cleared. Your account and details stay.</div>
+            <div className="small muted">Your progress saves to your account automatically. You can also keep your own copy.</div>
             <div className="row">
-              <button className="btn grow" onClick={() => setConfirmReset(false)}>Cancel</button>
-              <button className="btn danger grow" onClick={() => {
-                const keep = { settings: state.settings, profile: state.profile, firstOpenAt: state.firstOpenAt, opens: state.opens }
-                replaceAll(keep); setConfirmReset(false); window.scrollTo(0, 0)
-              }}>Start over</button>
+              <button className="btn grow" onClick={exportData}>Download a copy</button>
+              <button className="btn grow" onClick={() => fileRef.current?.click()}>Import a copy</button>
+              <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={importData} />
             </div>
+            {msg && <div className="small accent">{msg}</div>}
+            {confirmReset ? (
+              <div className="card tight stack">
+                <div className="small"><b>Start the programme over?</b> Your workouts, tests, levels, weights and food log are cleared. Your account and details stay.</div>
+                <div className="row">
+                  <button className="btn grow" onClick={() => setConfirmReset(false)}>Cancel</button>
+                  <button className="btn danger grow" onClick={() => {
+                    replaceAll({ settings: state.settings, profile: state.profile, firstOpenAt: state.firstOpenAt, opens: state.opens })
+                    close(); window.scrollTo(0, 0)
+                  }}>Start over</button>
+                </div>
+              </div>
+            ) : (
+              <button className="btn ghost danger" onClick={() => setConfirmReset(true)}>Start the programme over</button>
+            )}
           </div>
-        ) : (
-          <button className="btn ghost danger" onClick={() => setConfirmReset(true)}>Start the programme over</button>
-        )}
-      </div>
-
-      <p className="muted tiny" style={{ textAlign: 'center', marginTop: 22 }}>Athlete 12 · made by Gideon</p>
+        </Sheet>
+      )}
     </div>
   )
 }
-

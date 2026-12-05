@@ -144,6 +144,36 @@ const ICONS = {
       <Gloss cx={24} cy={19} rx={9} ry={4.5} o={0.5} />
     </>
   ),
+  gear: (u) => (
+    <>
+      <defs>
+        <Shadow id={u('s')} />
+        <Ball id={u('b')} c={['#e6ebf2', '#9aa7b8', '#4b5768']} />
+        <Ball id={u('h')} c={['#2a3240', '#161b23', '#0b0e13']} />
+      </defs>
+      <g filter={`url(#${u('s')})`}>
+        <path d="M50.0,26.6 L55.7,27.2 L55.7,34.8 L50.0,35.4 L47.8,40.6 L51.5,45.1 L46.1,50.5 L41.6,46.8 L36.4,49.0 L35.8,54.7 L28.2,54.7 L27.6,49.0 L22.4,46.8 L17.9,50.5 L12.5,45.1 L16.2,40.6 L14.0,35.4 L8.3,34.8 L8.3,27.2 L14.0,26.6 L16.2,21.4 L12.5,16.9 L17.9,11.5 L22.4,15.2 L27.6,13.0 L28.2,7.3 L35.8,7.3 L36.4,13.0 L41.6,15.2 L46.1,11.5 L51.5,16.9 L47.8,21.4 Z" fill={`url(#${u('b')})`} />
+        <circle cx="32" cy="31" r="8" fill={`url(#${u('h')})`} />
+      </g>
+      <Gloss cx={24} cy={18} rx={8} ry={4} o={0.5} />
+    </>
+  ),
+  trash: (u) => (
+    <>
+      <defs>
+        <Shadow id={u('s')} />
+        <Lin id={u('b')} c={['#ffb3b3', '#ff5c5c', '#c42b2b']} />
+        <Lin id={u('l')} c={['#ffd0d0', '#e04444']} />
+      </defs>
+      <g filter={`url(#${u('s')})`}>
+        <rect x="24" y="8" width="16" height="6" rx="3" fill={`url(#${u('l')})`} />
+        <rect x="12" y="13" width="40" height="7" rx="3.5" fill={`url(#${u('l')})`} />
+        <path d="M16 22h32l-3 30a5 5 0 0 1-5 4.5H24a5 5 0 0 1-5-4.5z" fill={`url(#${u('b')})`} />
+        <path d="M26 28v20M32 28v20M38 28v20" stroke="rgba(255,255,255,.55)" strokeWidth="3" strokeLinecap="round" />
+      </g>
+      <Gloss cx={23} cy={30} rx={3} ry={8} o={0.4} />
+    </>
+  ),
   bolt: (u) => (
     <>
       <defs>

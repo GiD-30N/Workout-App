@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { pushSupported, isHomeScreenApp, isIOS, enablePush, updatePush, disablePush, testPush, pushErrorText } from '../lib/push'
+import { pushSupported, isHomeScreenApp, isIOS, enablePush, updatePush, disablePush, pushErrorText } from '../lib/push'
 import { useStore } from '../lib/store'
 import { pushBackup, pullBackup, syncErrorText, codeFromPassphrase, passphraseProblem, keyFor } from '../lib/sync'
 import { buildIcs } from '../lib/ics'
@@ -73,10 +73,7 @@ export function Reminders() {
         </div>
       ) : push.on ? (
         <>
-          <div className="row">
-            <button className="btn block" disabled={busy} onClick={() => run(() => testPush({ startDate: state.startDate, profile: state.profile }), 'Sent — it should arrive in a few seconds.')}>Send a test</button>
-            <button className="btn ghost block" disabled={busy} onClick={() => run(async () => { await disablePush(); setPush({ on: false }) }, 'Notifications turned off.')}>Turn off</button>
-          </div>
+          <button className="btn ghost block" disabled={busy} onClick={() => run(async () => { await disablePush(); setPush({ on: false }) }, 'Notifications turned off.')}>Turn off notifications</button>
           <div className="muted tiny">On · training days at {r.time} (your phone’s time zone).</div>
         </>
       ) : (
