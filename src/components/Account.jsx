@@ -34,10 +34,11 @@ const Link = ({ children, onClick }) => (
 // Sign up · Log in · Verify email · Forgot password · Reset password
 export function AuthForm({ initial = 'signup', admin = false }) {
   const { state, update, replaceAll } = useStore()
-  const [mode, setMode] = useState(initial) // signup | check | login | verify | forgot | reset | choose
+  const [mode, setMode] = useState(initial) // signup (emails) | signup2 (passwords) | login | verify | forgot | reset | choose
   const [email, setEmail] = useState(state.settings?.account?.email || '')
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
+  const [email2, setEmail2] = useState('')
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -46,7 +47,7 @@ export function AuthForm({ initial = 'signup', admin = false }) {
   const [auth, setAuth] = useState(null)
   const [showHelp, setShowHelp] = useState(false)
 
-  const go = (m) => { setShowHelp(false); setMode(m); setErr(''); setNote(''); setCode(''); if (m === 'login' || m === 'signup') { setPw(''); setPw2('') } }
+  const go = (m) => { setShowHelp(false); setMode(m); setErr(''); setNote(''); setCode(''); if (m === 'login' || m === 'signup') { setPw(''); setPw2(''); setEmail2('') } }
   const run = async (fn) => {
     setBusy(true); setErr('')
     try { await fn() } catch (e) {
@@ -71,6 +72,9 @@ export function AuthForm({ initial = 'signup', admin = false }) {
     update((s) => ({ settings: { ...(s.settings || {}), account, lastSyncAt: updatedAt } }))
   }
 
+  const norm = (e) => e.trim().toLowerCase()
+  const emailMismatch = email2 && norm(email) !== norm(email2)
+  const emailOk = email.includes('@') && norm(email) === norm(email2)
   const pwMismatch = pw2 && pw !== pw2
   const pwOk = pw.length >= 8 && pw === pw2
 
@@ -78,9 +82,10 @@ export function AuthForm({ initial = 'signup', admin = false }) {
     e.preventDefault()
     if (busy) return
     if (mode === 'signup') {
+      if (!emailOk) return setErr(!email.includes('@') ? 'Enter your email.' : 'The emails don’t match.')
+      setErr(''); setMode('signup2') // step 2: passwords
+    } else if (mode === 'signup2') {
       if (!pwOk) return setErr(pw.length < 8 ? 'Use a password with at least 8 characters.' : 'The passwords don’t match.')
-      setErr(''); setMode('check') // "Is this your email?" before sending the code
-    } else if (mode === 'check') {
       run(async () => { const r = await authApi('signup', { email, password: pw }); if (r.token) await finish(r); else { setMode('verify'); setNote('') } })
     } else if (mode === 'login') {
       run(async () => finish(await authApi('login', { email, password: pw })))
@@ -109,36 +114,18 @@ export function AuthForm({ initial = 'signup', admin = false }) {
     )
   }
 
-  if (mode === 'check') {
-    const fix = suggestEmail(email)
-    return (
-      <form className="stack" onSubmit={submit} noValidate>
-        <div className="h1">Is this your email?</div>
-        <p className="muted" style={{ margin: 0 }}>We’ll send a 6-digit code here to confirm it’s you.</p>
-        <div className="card" style={{ textAlign: 'center', fontSize: 19, fontWeight: 700, wordBreak: 'break-all', padding: '18px 14px' }}>{email.trim()}</div>
-        {fix && (
-          <button type="button" className="card tap tight small" style={{ borderColor: 'var(--accent)', textAlign: 'left' }} onClick={() => setEmail(fix)}>
-            Did you mean <b>{fix}</b>? <span className="accent">Tap to use it</span>
-          </button>
-        )}
-        {err && <div className="small" style={{ color: 'var(--orange)' }}>{err}</div>}
-        <button className="btn primary block" type="submit" style={{ height: 54 }} disabled={busy}>{busy ? 'Please wait…' : 'Yes, send the code'}</button>
-        <button type="button" className="btn ghost block" disabled={busy} onClick={() => { setMode('signup'); setErr('') }}>No, edit my email</button>
-      </form>
-    )
-  }
-
   const title = admin
-    ? { signup: 'Create admin account', login: 'Admin sign in', verify: 'Check your email', forgot: 'Forgot password?', reset: 'New password' }[mode]
-    : { signup: 'Create your account', login: 'Log in', verify: 'Check your email', forgot: 'Forgot password?', reset: 'New password' }[mode]
+    ? { signup: 'Create admin account', signup2: 'Choose a password', login: 'Admin sign in', verify: 'Check your email', forgot: 'Forgot password?', reset: 'New password' }[mode]
+    : { signup: 'Create your account', signup2: 'Choose a password', login: 'Log in', verify: 'Check your email', forgot: 'Forgot password?', reset: 'New password' }[mode]
   const help = {
     signup: admin ? 'Only do this once, with the email set as ADMIN_EMAIL in Vercel. Your own training account should use a different email.' : 'Your workouts, tests and streaks save to your account automatically, so you can track your progress and log in on any phone.',
+    signup2: 'At least 8 characters. Use something you don’t use on other sites.',
     login: admin ? 'Owner access only. Use the admin email (ADMIN_EMAIL in Vercel), not your training account.' : 'Use the email and password you signed up with. Forgot it? Tap “Forgot password?” below.',
     verify: 'We emailed you a 6-digit code to confirm it’s your email. Check spam if it’s not there.',
     forgot: 'We’ll email you a code to set a new password.',
     reset: 'Enter the code from your email, then choose a new password.',
   }[mode]
-  const inline = { verify: <>Code sent to <b>{email}</b></>, reset: <>Code sent to <b>{email}</b></> }[mode]
+  const inline = { signup: <span className="tiny">Step 1 of 2</span>, signup2: <span className="tiny">Step 2 of 2 · for <b>{email.trim()}</b></span>, verify: <>Code sent to <b>{email}</b></>, reset: <>Code sent to <b>{email}</b></> }[mode]
 
   return (
     <form className="stack" onSubmit={submit} noValidate>
@@ -154,9 +141,20 @@ export function AuthForm({ initial = 'signup', admin = false }) {
       {(mode === 'signup' || mode === 'login' || mode === 'forgot') && (
         <input className="input" type="email" inputMode="email" autoComplete="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
       )}
+      {mode === 'signup' && (
+        <>
+          <input className="input" type="email" inputMode="email" autoComplete="off" placeholder="Confirm email" value={email2} onChange={(e) => setEmail2(e.target.value)} />
+          {emailMismatch && <div className="tiny" style={{ color: 'var(--orange)' }}>The emails don’t match.</div>}
+          {suggestEmail(email) && (
+            <button type="button" className="card tap tight small" style={{ borderColor: 'var(--accent)', textAlign: 'left' }} onClick={() => { const f = suggestEmail(email); setEmail(f); setEmail2(f) }}>
+              Did you mean <b>{suggestEmail(email)}</b>? <span className="accent">Tap to use it</span>
+            </button>
+          )}
+        </>
+      )}
       {mode === 'login' && <PasswordInput value={pw} onChange={setPw} />}
       {(mode === 'verify' || mode === 'reset') && <CodeInput value={code} onChange={setCode} />}
-      {(mode === 'signup' || mode === 'reset') && (
+      {(mode === 'signup2' || mode === 'reset') && (
         <>
           <PasswordInput value={pw} onChange={setPw} placeholder={mode === 'reset' ? 'New password' : 'Password'} autoComplete="new-password" />
           <PasswordInput value={pw2} onChange={setPw2} placeholder="Confirm password" autoComplete="new-password" />
@@ -170,12 +168,13 @@ export function AuthForm({ initial = 'signup', admin = false }) {
       {note && <div className="small accent">{note}</div>}
 
       <button className="btn primary block" type="submit" style={{ height: 54 }} disabled={busy || !email.includes('@')
-        || (mode === 'login' && !pw) || ((mode === 'verify' || mode === 'reset') && code.length !== 6) || ((mode === 'signup' || mode === 'reset') && !pwOk)}>
-        {busy ? 'Please wait…' : { signup: 'Create account', login: 'Log in', verify: 'Confirm email', forgot: 'Send reset code', reset: 'Save new password' }[mode]}
+        || (mode === 'signup' && !emailOk) || (mode === 'login' && !pw) || ((mode === 'verify' || mode === 'reset') && code.length !== 6) || ((mode === 'signup2' || mode === 'reset') && !pwOk)}>
+        {busy ? 'Please wait…' : { signup: 'Next', signup2: 'Create account', login: 'Log in', verify: 'Confirm email', forgot: 'Send reset code', reset: 'Save new password' }[mode]}
       </button>
 
       <div className="small muted" style={{ textAlign: 'center' }}>
         {mode === 'signup' && <>Already have an account? <Link onClick={() => go('login')}>Log in</Link></>}
+        {mode === 'signup2' && <Link onClick={() => { setMode('signup'); setErr('') }}>← Back to email</Link>}
         {mode === 'login' && <><Link onClick={() => go('forgot')}>Forgot password?</Link><br /><br />{admin ? <span className="tiny">First time here? <Link onClick={() => go('signup')}>Set up the admin account</Link></span> : <>Don’t have an account? <Link onClick={() => go('signup')}>Sign up</Link></>}</>}
         {mode === 'verify' && <>Didn’t get it? <Link onClick={() => resend('verify')}>Send a new code</Link> · <Link onClick={() => go('signup')}>Change email</Link></>}
         {mode === 'forgot' && <>Remembered it? <Link onClick={() => go('login')}>Log in</Link></>}
