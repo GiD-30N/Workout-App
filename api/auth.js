@@ -14,7 +14,7 @@
 import crypto from 'node:crypto'
 import nodemailer from 'nodemailer'
 import { promisify } from 'node:util'
-import { redis, hasRedis, body, ipOf, signToken, hashId, allow, userFromReq, deleteAccount, emailLimit, emailsUsed, countEmail } from './_lib.js'
+import { redis, hasRedis, body, ipOf, signToken, hashId, allow, userFromReq, deleteAccount, emailLimit, emailsUsed, countEmail, roleOf, logSecurity } from './_lib.js'
 import { codeEmail, welcomeEmail } from './_email.js'
 
 const scrypt = promisify(crypto.scrypt)
@@ -40,6 +40,8 @@ async function checkPassword(pw, stored) {
 const getUser = async (id) => JSON.parse((await redis(['GET', `user:${id}`])) || 'null')
 const putUser = (id, u) => redis(['SET', `user:${id}`, JSON.stringify(u)])
 const tokenFor = (id, email) => ({ token: signToken({ sub: id, email, exp: Date.now() + 180 * DAY }), email })
+// Admin sessions: proven with an emailed code (mfa), and shorter (7 days)
+const adminTokenFor = (id, email, mfa = true) => ({ token: signToken({ sub: id, email, mfa, exp: Date.now() + 7 * DAY }), email })
 
 const siteUrl = () => process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')
 const sendEmail = (to, code, purpose) => deliver(to, codeEmail(code, purpose, siteUrl()))
@@ -83,7 +85,7 @@ const outOfEmails = async () => (await emailsUsed()) >= emailLimit()
 
 async function issueCode(req, id, email, purpose) {
   if (!emailReady() || (await outOfEmails())) throw { status: 503, error: 'no_email' }
-  if (!(await allow(`send:${id}`, 1, 45))) throw { status: 429, error: 'wait' }
+  if (!(await allow(`send:${purpose}:${id}`, 1, 45))) throw { status: 429, error: 'wait' }
   if (!(await allow(`sendh:${id}`, 6, 3600)) || !(await allow(`ip:${ipOf(req)}`, 30, 3600))) throw { status: 429, error: 'too_many' }
   const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0')
   await redis(['SET', `otp:${purpose}:${id}`, JSON.stringify({ h: codeHash(email, code), tries: 0 }), 'EX', 600])
@@ -150,17 +152,47 @@ export default async function handler(req, res) {
         if (!user.welcomed && emailReady() && (await emailsUsed()) < emailLimit() - 50) {
           try { await deliver(email, welcomeEmail(siteUrl())); await putUser(id, { ...user, verified: true, verifiedAt: new Date().toISOString(), welcomed: true }) } catch (e) { console.error('welcome email failed', e.message) }
         }
-        return res.json(tokenFor(id, email))
+        return res.json((await roleOf(email)) ? adminTokenFor(id, email) : tokenFor(id, email))
       }
       case 'login': {
         if (!(await allow(`login:${id}`, 10, 900)) || !(await allow(`loginip:${ipOf(req)}`, 60, 900))) return res.status(429).json({ error: 'too_many_logins' })
         const user = await getUser(id)
-        if (!user || !(await checkPassword(String(b.password || ''), user.pw))) return res.status(401).json({ error: 'bad_login' })
+        const role = await roleOf(email)
+        const fromAdmin = b.from === 'admin'
+        if (!user || !(await checkPassword(String(b.password || ''), user.pw))) {
+          if (role) await logSecurity(req, 'admin_bad_password', email, 'Wrong password for an admin account')
+          else if (fromAdmin) await logSecurity(req, 'admin_page_failed', email, user ? 'Wrong password on the admin page' : 'Unknown email on the admin page')
+          return res.status(401).json({ error: 'bad_login' })
+        }
         if (!user.verified) {
           await issueCode(req, id, email, 'verify').catch(() => {})
           return res.status(403).json({ error: 'unverified' })
         }
+        if (role) {
+          // 2-step: password was right, now prove access to the inbox
+          try {
+            await issueCode(req, id, email, 'login')
+            await logSecurity(req, 'admin_code_sent', email, 'Password correct, code emailed')
+            return res.json({ ok: true, code: true })
+          } catch (e) {
+            if (e?.status === 429) throw e
+            // email unavailable: let the admin in, but flag it
+            await logSecurity(req, 'admin_2step_skipped', email, 'Email unavailable — signed in with password only')
+            return res.json(adminTokenFor(id, email, 'skipped'))
+          }
+        }
+        if (fromAdmin) await logSecurity(req, 'admin_page_failed', email, 'Non-admin account tried the admin page')
         return res.json(tokenFor(id, email))
+      }
+      case 'login2': {
+        // second step of an admin login: the emailed code
+        if (!(await roleOf(email))) return res.status(400).json({ error: 'expired' })
+        try { await consumeCode(id, email, b.code, 'login') } catch (e) {
+          await logSecurity(req, 'admin_bad_code', email, e?.error === 'wrong_code' ? 'Wrong login code' : 'Expired or too many tries')
+          throw e
+        }
+        await logSecurity(req, 'admin_login', email, 'Signed in with password + code')
+        return res.json(adminTokenFor(id, email))
       }
       case 'resend': {
         const purpose = b.purpose === 'reset' ? 'reset' : 'verify'
@@ -182,7 +214,7 @@ export default async function handler(req, res) {
         if (!user) return res.status(400).json({ error: 'expired' })
         await consumeCode(id, email, b.code, 'reset')
         await putUser(id, { ...user, pw: await hashPassword(b.password), verified: true })
-        return res.json(tokenFor(id, email))
+        return res.json((await roleOf(email)) ? adminTokenFor(id, email) : tokenFor(id, email))
       }
       case 'delete': {
         const me = userFromReq(req)

@@ -201,6 +201,44 @@ function AdminsTab({ d, setD, openUser }) {
   )
 }
 
+const SEC = {
+  admin_login: ['✅', 'Admin signed in', 'ok'],
+  admin_code_sent: ['✉️', 'Sign-in code sent', 'info'],
+  admin_2step_skipped: ['⚠️', 'Signed in without code (email unavailable)', 'warn'],
+  admin_bad_password: ['🚫', 'Wrong admin password', 'bad'],
+  admin_bad_code: ['🚫', 'Wrong sign-in code', 'bad'],
+  admin_page_failed: ['👀', 'Failed sign-in on admin page', 'bad'],
+  admin_denied: ['👀', 'Non-admin opened /admin', 'bad'],
+}
+function SecurityTab({ sec }) {
+  const items = sec?.items || []
+  return (
+    <div className="stack">
+      <div className="card tight small" style={sec?.alerts24h ? { borderColor: '#ff5c5c' } : undefined}>
+        {sec?.alerts24h ? <><b style={{ color: '#ff8a8a' }}>{sec.alerts24h} suspicious event{sec.alerts24h === 1 ? '' : 's'} in the last 24 hours.</b> Check the list below. If you don’t recognise an admin sign-in, change that account’s password and remove its admin access.</> : <>No suspicious activity in the last 24 hours. ✅</>}
+      </div>
+      <div className="card" style={{ padding: '4px 14px' }}>
+        <div className="list">
+          {items.map((i, n) => {
+            const [ic, label, kind] = SEC[i.type] || ['•', i.type, 'info']
+            return (
+              <div className="li" key={n} style={{ alignItems: 'flex-start', gap: 10 }}>
+                <span style={{ fontSize: 18, lineHeight: '22px' }}>{ic}</span>
+                <div className="grow" style={{ minWidth: 0 }}>
+                  <div className="small" style={{ fontWeight: 700, color: kind === 'bad' ? '#ff8a8a' : kind === 'warn' ? '#ffb547' : undefined }}>{label}</div>
+                  <div className="muted tiny" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{i.email || 'no email'} · {i.device} · {fmtDateTime(i.at)}</div>
+                </div>
+              </div>
+            )
+          })}
+          {!items.length && <div className="muted small" style={{ padding: 10 }}>Nothing recorded yet.</div>}
+        </div>
+      </div>
+      <div className="muted tiny">Records admin sign-ins, wrong passwords or codes on admin accounts, failed sign-ins on the admin page, and normal users opening /admin.</div>
+    </div>
+  )
+}
+
 // Owner-only dashboard
 export function OwnerStats() {
   const { state } = useStore()
@@ -219,8 +257,9 @@ export function OwnerStats() {
       <div className="seg">
         <button className={tab === 'stats' ? 'on' : ''} onClick={() => setTab('stats')}>Stats</button>
         <button className={tab === 'users' ? 'on' : ''} onClick={() => setTab('users')}>Users</button>
-        <button className={tab === 'fb' ? 'on' : ''} onClick={() => setTab('fb')}>Feedback{d.unread ? ` (${d.unread})` : ''}</button>
+        <button className={tab === 'fb' ? 'on' : ''} onClick={() => setTab('fb')}>Feedback{d.unread ? <span className="alert-dot" style={{ background: 'var(--accent)' }} aria-label={`${d.unread} unread`} /> : null}</button>
         <button className={tab === 'admins' ? 'on' : ''} onClick={() => setTab('admins')}>Admins</button>
+        <button className={tab === 'sec' ? 'on' : ''} onClick={() => setTab('sec')}>Security{d.security?.alerts24h ? <span className="alert-dot" aria-label={`${d.security.alerts24h} alerts`} /> : null}</button>
       </div>
       {note && <div className="small accent">{note}</div>}
       {tab === 'stats' && (
@@ -280,6 +319,7 @@ export function OwnerStats() {
           </div>
         </>
       )}
+      {tab === 'sec' && <SecurityTab sec={d.security} />}
       {tab === 'admins' && <AdminsTab d={d} setD={setD} openUser={(id) => { setNote(''); setUserId(id) }} />}
       {tab === 'fb' && <FeedbackList items={d.feedback} onChange={(feedback, unread) => setD({ ...d, feedback, unread })} />}
     </div>
@@ -296,7 +336,7 @@ export function AdminPage({ AuthForm }) {
   useEffect(() => {
     if (!token) return
     fetch('/api/stats', { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => setAllowed(r.ok ? true : r.status === 404 || r.status === 403 ? false : `error ${r.status}`))
+      .then((r) => setAllowed(r.ok ? true : r.status === 401 ? 'relogin' : r.status === 404 || r.status === 403 ? false : `error ${r.status}`))
       .catch(() => setAllowed('offline'))
   }, [token])
 
@@ -311,6 +351,12 @@ export function AdminPage({ AuthForm }) {
   )
   if (!token) return wrap(<AuthForm initial="login" admin />)
   if (allowed === null) return wrap(<div className="muted small">Loading…</div>)
+  if (allowed === 'relogin') return wrap(
+    <>
+      <div className="card tight small" style={{ marginBottom: 14 }}>For security, admin sign-in now takes two steps: your password, then a code sent to your email. Please sign in again.</div>
+      <AuthForm key="relogin" initial="login" admin />
+    </>,
+  )
   if (allowed !== true) return wrap(
     <div style={{ textAlign: 'center', paddingTop: 60 }}>
       <div className="h1">{allowed === false ? 'Page not found' : 'Couldn’t load'}</div>

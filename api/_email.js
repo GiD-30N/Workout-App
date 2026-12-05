@@ -3,6 +3,13 @@
 const LIME = '#c6ff3d', INK = '#0b0e13', TEXT = '#1b2430', MUTED = '#6b7785'
 
 export const COPY = {
+  login: {
+    subject: (c) => `${c} is your Athlete 12 admin sign-in code`,
+    preheader: 'Someone is signing in to the Athlete 12 admin panel.',
+    title: 'Admin sign-in',
+    intro: 'Your password was entered correctly on the Athlete 12 admin panel. Enter this code to finish signing in. If this wasn’t you, change your password.',
+    line: 'Your sign-in code is',
+  },
   verify: {
     subject: (c) => `${c} is your Athlete 12 confirmation code`,
     preheader: 'Confirm your email to finish creating your account.',

@@ -45,7 +45,7 @@ export async function allow(key, limit, seconds) {
 
 // Remove an account and everything saved for it (progress, codes, notifications)
 export async function deleteAccount(id) {
-  await redis(['DEL', `user:${id}`, `athlete12:user:${id}`, `otp:verify:${id}`, `otp:reset:${id}`])
+  await redis(['DEL', `user:${id}`, `athlete12:user:${id}`, `otp:verify:${id}`, `otp:reset:${id}`, `otp:login:${id}`])
   const subs = (await redis(['HGETALL', 'push:subs'])) || []
   for (let i = 0; i < subs.length; i += 2) {
     try { if (JSON.parse(subs[i + 1]).uid === id) await redis(['HDEL', 'push:subs', subs[i]]) } catch { /* skip */ }
@@ -60,4 +60,31 @@ export async function countEmail() {
   const n = await redis(['INCR', monthKey()])
   if (n === 1) await redis(['EXPIRE', monthKey(), 40 * 86400])
   return n
+}
+
+// ---------- admins ----------
+// Master admin = ADMIN_EMAIL (Vercel). Other admins = Redis set 'admins' (added by the master).
+export const masters = () => String(process.env.ADMIN_EMAIL || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean)
+export const extraAdmins = async () => ((await redis(['SMEMBERS', 'admins'])) || []).map((e) => String(e).toLowerCase())
+export async function roleOf(email) {
+  const e = String(email || '').toLowerCase()
+  if (!e) return null
+  if (masters().includes(e)) return 'master'
+  return (await extraAdmins()).includes(e) ? 'admin' : null
+}
+
+// ---------- security log (shown in /admin → Security) ----------
+const device = (ua = '') => {
+  const os = /iPhone|iPad/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Unknown device'
+  const br = /CriOS|Chrome/.test(ua) ? 'Chrome' : /FxiOS|Firefox/.test(ua) ? 'Firefox' : /Safari/.test(ua) ? 'Safari' : /curl|python|bot|http/i.test(ua) ? 'script/bot' : ''
+  return br ? `${os} · ${br}` : os
+}
+export async function logSecurity(req, type, email = null, note = '') {
+  try {
+    const ip = ipOf(req)
+    if (!(await allow(`seclog:${ip}`, 30, 3600))) return // don't let one source flood the log
+    const item = { at: new Date().toISOString(), type, email: email ? String(email).toLowerCase().slice(0, 120) : null, ip, device: device(String(req.headers['user-agent'] || '')), note: String(note).slice(0, 120) }
+    await redis(['LPUSH', 'sec:log', JSON.stringify(item)])
+    await redis(['LTRIM', 'sec:log', '0', '299'])
+  } catch { /* logging must never break a request */ }
 }

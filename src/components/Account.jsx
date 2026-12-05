@@ -88,7 +88,12 @@ export function AuthForm({ initial = 'signup', admin = false }) {
       if (!pwOk) return setErr(pw.length < 8 ? 'Use a password with at least 8 characters.' : 'The passwords don’t match.')
       run(async () => { const r = await authApi('signup', { email, password: pw }); if (r.token) await finish(r); else { setMode('verify'); setNote('') } })
     } else if (mode === 'login') {
-      run(async () => finish(await authApi('login', { email, password: pw })))
+      run(async () => {
+        const r = await authApi('login', { email, password: pw, from: admin ? 'admin' : undefined })
+        if (r.code) { setCode(''); setMode('login2'); setNote('') } else await finish(r)
+      })
+    } else if (mode === 'login2') {
+      run(async () => finish(await authApi('login2', { email, code })))
     } else if (mode === 'verify') {
       run(async () => finish(await authApi('verify', { email, code })))
     } else if (mode === 'forgot') {
@@ -115,17 +120,18 @@ export function AuthForm({ initial = 'signup', admin = false }) {
   }
 
   const title = admin
-    ? { signup: 'Create admin account', signup2: 'Choose a password', login: 'Admin sign in', verify: 'Check your email', forgot: 'Forgot password?', reset: 'New password' }[mode]
-    : { signup: 'Create your account', signup2: 'Choose a password', login: 'Log in', verify: 'Check your email', forgot: 'Forgot password?', reset: 'New password' }[mode]
+    ? { signup: 'Create admin account', signup2: 'Choose a password', login: 'Admin sign in', login2: 'Enter your code', verify: 'Check your email', forgot: 'Forgot password?', reset: 'New password' }[mode]
+    : { signup: 'Create your account', signup2: 'Choose a password', login: 'Log in', login2: 'Enter your code', verify: 'Check your email', forgot: 'Forgot password?', reset: 'New password' }[mode]
   const help = {
     signup: admin ? 'Only do this once, with the email set as ADMIN_EMAIL in Vercel. Your own training account should use a different email.' : 'Your workouts, tests and streaks save to your account automatically, so you can track your progress and log in on any phone.',
     signup2: 'At least 8 characters. Use something you don’t use on other sites.',
+    login2: 'Admin accounts sign in in two steps: your password, then a code sent to your email. Even if someone learns your password, they can’t get in without your inbox.',
     login: admin ? 'Owner access only. Use the admin email (ADMIN_EMAIL in Vercel), not your training account.' : 'Use the email and password you signed up with. Forgot it? Tap “Forgot password?” below.',
     verify: 'We emailed you a 6-digit code to confirm it’s your email. Check spam if it’s not there.',
     forgot: 'We’ll email you a code to set a new password.',
     reset: 'Enter the code from your email, then choose a new password.',
   }[mode]
-  const inline = { signup: <span className="tiny">Step 1 of 2</span>, signup2: <span className="tiny">Step 2 of 2 · for <b>{email.trim()}</b></span>, verify: <>Code sent to <b>{email}</b></>, reset: <>Code sent to <b>{email}</b></> }[mode]
+  const inline = { login2: <>Your password was right. We emailed a sign-in code to <b>{email}</b>.</>, signup: <span className="tiny">Step 1 of 2</span>, signup2: <span className="tiny">Step 2 of 2 · for <b>{email.trim()}</b></span>, verify: <>Code sent to <b>{email}</b></>, reset: <>Code sent to <b>{email}</b></> }[mode]
 
   return (
     <form className="stack" onSubmit={submit} noValidate>
@@ -153,7 +159,7 @@ export function AuthForm({ initial = 'signup', admin = false }) {
         </>
       )}
       {mode === 'login' && <PasswordInput value={pw} onChange={setPw} />}
-      {(mode === 'verify' || mode === 'reset') && <CodeInput value={code} onChange={setCode} />}
+      {(mode === 'verify' || mode === 'reset' || mode === 'login2') && <CodeInput value={code} onChange={setCode} />}
       {(mode === 'signup2' || mode === 'reset') && (
         <>
           <PasswordInput value={pw} onChange={setPw} placeholder={mode === 'reset' ? 'New password' : 'Password'} autoComplete="new-password" />
@@ -168,8 +174,8 @@ export function AuthForm({ initial = 'signup', admin = false }) {
       {note && <div className="small accent">{note}</div>}
 
       <button className="btn primary block" type="submit" style={{ height: 54 }} disabled={busy || !email.includes('@')
-        || (mode === 'signup' && !emailOk) || (mode === 'login' && !pw) || ((mode === 'verify' || mode === 'reset') && code.length !== 6) || ((mode === 'signup2' || mode === 'reset') && !pwOk)}>
-        {busy ? 'Please wait…' : { signup: 'Next', signup2: 'Create account', login: 'Log in', verify: 'Confirm email', forgot: 'Send reset code', reset: 'Save new password' }[mode]}
+        || (mode === 'signup' && !emailOk) || (mode === 'login' && !pw) || ((mode === 'verify' || mode === 'reset' || mode === 'login2') && code.length !== 6) || ((mode === 'signup2' || mode === 'reset') && !pwOk)}>
+        {busy ? 'Please wait…' : { signup: 'Next', signup2: 'Create account', login: 'Log in', login2: 'Sign in', verify: 'Confirm email', forgot: 'Send reset code', reset: 'Save new password' }[mode]}
       </button>
 
       <div className="small muted" style={{ textAlign: 'center' }}>
@@ -177,6 +183,7 @@ export function AuthForm({ initial = 'signup', admin = false }) {
         {mode === 'signup2' && <Link onClick={() => { setMode('signup'); setErr('') }}>← Back to email</Link>}
         {mode === 'login' && <><Link onClick={() => go('forgot')}>Forgot password?</Link><br /><br />{admin ? <span className="tiny">First time here? <Link onClick={() => go('signup')}>Set up the admin account</Link></span> : <>Don’t have an account? <Link onClick={() => go('signup')}>Sign up</Link></>}</>}
         {mode === 'verify' && <>Didn’t get it? <Link onClick={() => resend('verify')}>Send a new code</Link> · <Link onClick={() => go('signup')}>Change email</Link></>}
+        {mode === 'login2' && <>Didn’t get it? <Link onClick={() => run(async () => { await authApi('login', { email, password: pw, from: admin ? 'admin' : undefined }); setNote('New code sent.') })}>Send a new code</Link> · <Link onClick={() => go('login')}>Back</Link></>}
         {mode === 'forgot' && <>Remembered it? <Link onClick={() => go('login')}>Log in</Link></>}
         {mode === 'reset' && <>Didn’t get it? <Link onClick={() => resend('reset')}>Send a new code</Link> · <Link onClick={() => go('login')}>Back to log in</Link></>}
       </div>

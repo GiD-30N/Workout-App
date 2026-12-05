@@ -8,17 +8,9 @@
 //   POST { action: 'feedback', id, op: 'read' | 'unread' | 'delete' } · { action: 'feedback', op: 'readAll' }
 //   POST { action: 'addAdmin', email } · { action: 'removeAdmin', email }   (master only)
 import crypto from 'node:crypto'
-import { hasRedis, redis, userFromReq, body, deleteAccount, hashId, emailsUsed, emailLimit } from './_lib.js'
+import { hasRedis, redis, userFromReq, body, deleteAccount, hashId, emailsUsed, emailLimit, masters, extraAdmins, roleOf, logSecurity } from './_lib.js'
 
-const masters = () => String(process.env.ADMIN_EMAIL || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean)
 const DAY = 86400000
-const extraAdmins = async () => ((await redis(['SMEMBERS', 'admins'])) || []).map((e) => String(e).toLowerCase())
-async function roleOf(email) {
-  const e = String(email || '').toLowerCase()
-  if (!e) return null
-  if (masters().includes(e)) return 'master'
-  return (await extraAdmins()).includes(e) ? 'admin' : null
-}
 
 async function scanKeys(pattern) {
   let cursor = '0'
@@ -59,6 +51,13 @@ async function adminList() {
   return list
 }
 
+async function securityFeed() {
+  const items = ((await redis(['LRANGE', 'sec:log', '0', '99'])) || []).map((v) => { try { return JSON.parse(v) } catch { return null } }).filter(Boolean)
+  const day = Date.now() - 86400000
+  const bad = ['admin_bad_password', 'admin_bad_code', 'admin_page_failed', 'admin_denied']
+  return { items, alerts24h: items.filter((i) => bad.includes(i.type) && new Date(i.at).getTime() > day).length }
+}
+
 const tally = (arr) => arr.reduce((m, k) => { m[k] = (m[k] || 0) + 1; return m }, {})
 
 export default async function handler(req, res) {
@@ -66,7 +65,12 @@ export default async function handler(req, res) {
   if (!hasRedis()) return res.status(503).json({ error: 'not_configured' })
   const user = userFromReq(req)
   const myRole = user ? await roleOf(user.email) : null
-  if (!myRole) return res.status(404).json({ error: 'not_found' })
+  if (!myRole) {
+    if (user) await logSecurity(req, 'admin_denied', user.email, 'Logged-in non-admin opened /admin')
+    return res.status(404).json({ error: 'not_found' })
+  }
+  // admin sessions must come from a 2-step login (password + emailed code)
+  if (!user.mfa) return res.status(401).json({ error: 'mfa_required' })
   const me = String(user.email).toLowerCase()
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
@@ -173,5 +177,6 @@ export default async function handler(req, res) {
     me: { email: me, role: myRole },
     emails: { used: await emailsUsed(), limit: emailLimit() },
     admins: await adminList(),
+    security: await securityFeed(),
   })
 }
