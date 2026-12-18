@@ -23,7 +23,7 @@ const EMPTY = {
   levels: {}, // personal step on each difficulty ladder (see lib/levels.js)
   profile: {}, // name, sex, age, heightCm, weightKg, goal, sport
   levelNews: null,
-  settings: { shortcutName: 'Athlete Timer', shortcutReady: false },
+  settings: {},
 }
 
 function load() {

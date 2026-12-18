@@ -5,11 +5,10 @@ import { WARMUP, COOLDOWN } from '../data/sessions'
 import { TEST_POINTS } from '../data/tests'
 import { fmtDuration, fmtTime, fmtRest } from '../lib/date'
 import { unlockAudio } from '../lib/sound'
-import { autoIPhoneTimer } from '../lib/iphone'
 import { Icon, Badge, Sheet, useTick } from './ui'
 import { RestTimer, IntervalTimer } from './Timers'
 import TestForm from './TestForm'
-import { IPhoneTimerSetup } from './IPhoneTimer'
+import { IPhoneNote } from './IPhoneNote'
 import GuidedPlayer from './GuidedPlayer'
 import { useWakeLock, wakeLockSupported } from '../lib/wakelock'
 import { applyPerformance, manualChange } from '../lib/levels'
@@ -46,7 +45,6 @@ export default function Workout({ onOpenLib, onExit }) {
   const [energy, setEnergy] = useState(3)
   const [notes, setNotes] = useState('')
   const [confirmDiscard, setConfirmDiscard] = useState(false)
-  const [setup, setSetup] = useState(false)
   useTick(1000)
   useWakeLock(!!active)
 
@@ -71,8 +69,7 @@ export default function Workout({ onOpenLib, onExit }) {
 
   const startRest = (ex) => {
     if (ex.rest > 0) {
-      const sent = autoIPhoneTimer(state.settings, ex.rest, 'rest')
-      setTimer({ kind: 'rest', endAt: Date.now() + ex.rest * 1000, total: ex.rest, label: `After ${ex.name}`, iphone: sent })
+      setTimer({ kind: 'rest', endAt: Date.now() + ex.rest * 1000, total: ex.rest, label: `After ${ex.name}` })
     }
     else setTimer(null)
   }
@@ -83,8 +80,7 @@ export default function Workout({ onOpenLib, onExit }) {
     if (done[key]) return mark(key, false)
     if (ex.interval) return setIntervalCfg({ cfg: ex.interval, title: ex.name, key })
     if (ex.hold > 0) {
-      const sent = autoIPhoneTimer(state.settings, ex.hold)
-      setTimer({ kind: 'hold', endAt: Date.now() + ex.hold * 1000, total: ex.hold, label: `${ex.name} — set ${si + 1}`, key, ex, iphone: sent })
+      setTimer({ kind: 'hold', endAt: Date.now() + ex.hold * 1000, total: ex.hold, label: `${ex.name} — set ${si + 1}`, key, ex })
       return
     }
     mark(key)
@@ -176,7 +172,7 @@ export default function Workout({ onOpenLib, onExit }) {
 
       {guided ? (
         <div className="stack">
-          <GuidedPlayer plan={plan} isTest={isTest} point={active.point} onOpenLib={onOpenLib} onFinish={() => setFinishing(true)} onNeedSetup={() => setSetup(true)} onLevel={(id, d) => update((s) => ({ levels: manualChange(s.levels || {}, id, d) }))} />
+          <GuidedPlayer plan={plan} isTest={isTest} point={active.point} onOpenLib={onOpenLib} onFinish={() => setFinishing(true)} onLevel={(id, d) => update((s) => ({ levels: manualChange(s.levels || {}, id, d) }))} />
           <div className="row" style={{ marginTop: 6 }}>
             <button className="btn ghost grow" onClick={() => setFinishing(true)}>Finish now</button>
             <button className="btn ghost grow" onClick={onExit}>Minimise</button>
@@ -263,8 +259,8 @@ export default function Workout({ onOpenLib, onExit }) {
           timer={timer}
           onFinish={onTimerFinish}
           onSkip={onTimerFinish}
-          onAdd={() => setTimer((t) => ({ ...t, endAt: t.endAt + 15000, total: t.total + 15, iphone: false }))}
-          onNeedSetup={() => setSetup(true)}
+          onAdd={() => setTimer((t) => ({ ...t, endAt: t.endAt + 15000, total: t.total + 15 }))}
+         
         />
       )}
       {interval && (
@@ -273,16 +269,10 @@ export default function Workout({ onOpenLib, onExit }) {
           title={interval.title}
           onClose={() => setIntervalCfg(null)}
           onComplete={() => { mark(interval.key); setIntervalCfg(null) }}
-          onNeedSetup={() => setSetup(true)}
+         
         />
       )}
-      {setup && (
-        <div style={{ position: 'relative', zIndex: 70 }}>
-          <Sheet onClose={() => setSetup(false)}>
-            <IPhoneTimerSetup />
-          </Sheet>
-        </div>
-      )}
+      {active && <IPhoneNote />}
       {finishing && (
         <Sheet onClose={() => setFinishing(false)}>
           <div className="h2">{isTest ? 'Finish test' : 'Finish workout'}</div>
