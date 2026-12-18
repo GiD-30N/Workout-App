@@ -50,8 +50,12 @@ export function dayPlan(startDate, date = new Date(), profile = {}) {
     ? { week: 1, phase: 1, foundation, note: foundation === 1 ? 'learn each movement with easy versions. Stop with 3–4 reps left in the tank.' : 'Same easy versions, a little smoother and steadier. Week 1 starts next week.', rir: 'RIR 3–4' }
     : WEEKS[week - 1]
   const dow = date.getDay()
-  const sessionId = weekSessions(profile, info)[dow]
-  const note = sessionId === 'test' ? 'Test day: retest instead of training, so you can see your progress.' : null
+  // The start day is the Day 0 test day: no workout that day, so the first session is the next training day.
+  const day0 = until === 0
+  const sessionId = day0 ? 'rest' : weekSessions(profile, info)[dow]
+  const note = day0
+    ? 'Day 0 test day: do your baseline test today. Your first workout is your next training day.'
+    : sessionId === 'test' ? 'Test day: retest instead of training, so you can see your progress.' : null
   return { status: 'active', week, rawWeek, foundation, phase, info, dow, sessionId, note, schedule: sch }
 }
 
