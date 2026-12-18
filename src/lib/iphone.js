@@ -13,7 +13,8 @@ export const AUTO_MIN_INTERVAL_PHASE = 5
 
 // Returns true if the timer was handed to the iPhone
 export function autoIPhoneTimer(settings, seconds) {
-  if (!settings?.shortcutReady) return false
+  // Off by default: a Clock timer can't be cancelled when you skip in the app, so the in-app timer runs alone unless turned on
+  if (!settings?.shortcutReady || !settings?.clockTimers) return false
   if (seconds < 5) return false
   runIPhoneTimer(seconds, settings.shortcutName || DEFAULT_SHORTCUT)
   return true

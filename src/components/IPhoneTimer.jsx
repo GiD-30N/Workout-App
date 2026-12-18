@@ -47,8 +47,13 @@ export function IPhoneTimerSetup() {
         <div className="card tight">
           <div className="small accent" style={{ fontWeight: 650 }}>✓ On — fully automatic</div>
           <div className="muted tiny">
-            Every timer — warm-up items, rests, holds and each interval phase — starts your Clock timer by itself. Timers also keep counting correctly if you leave the app.
+            {state.settings?.clockTimers
+              ? 'Rests, holds and interval phases also start your Clock timer. Note: Skip in the app can’t cancel a Clock timer, so cancel it in the Clock app yourself.'
+              : 'Timers run inside the app only. Skip and stop cancel them straight away. Turn on the Clock option below if you want your iPhone to ring when you leave the app.'}
           </div>
+          <button className="btn sm" style={{ marginTop: 8 }} onClick={() => setSettings({ clockTimers: !state.settings?.clockTimers })}>
+            {state.settings?.clockTimers ? 'Use the Clock for rests: On' : 'Use the Clock for rests: Off'}
+          </button>
           <button className="btn ghost sm" style={{ marginTop: 6 }} onClick={() => setSettings({ shortcutReady: false })}>Turn off</button>
         </div>
       )}
