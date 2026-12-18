@@ -76,7 +76,7 @@ function Countdown({ step, stepIndex, autoStart, onDone, onNeedSetup }) {
   const start = (secs = step.secs) => {
     unlockAudio()
     // Every timer goes to the iPhone Clock (if set up), so it rings even when locked
-    const handed = autoIPhoneTimer(state.settings, secs)
+    const handed = autoIPhoneTimer(state.settings, secs, step.kind === 'rest' ? 'rest' : '')
     setTimer({ endAt: Date.now() + secs * 1000, pausedLeft: null, total: secs, sent: handed })
   }
 

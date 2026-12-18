@@ -71,7 +71,7 @@ export default function Workout({ onOpenLib, onExit }) {
 
   const startRest = (ex) => {
     if (ex.rest > 0) {
-      const sent = autoIPhoneTimer(state.settings, ex.rest)
+      const sent = autoIPhoneTimer(state.settings, ex.rest, 'rest')
       setTimer({ kind: 'rest', endAt: Date.now() + ex.rest * 1000, total: ex.rest, label: `After ${ex.name}`, iphone: sent })
     }
     else setTimer(null)
