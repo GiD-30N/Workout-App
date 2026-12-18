@@ -7,8 +7,12 @@
 //   POST { action: 'deleteUser', id, confirm: email }
 //   POST { action: 'feedback', id, op: 'read' | 'unread' | 'delete' } · { action: 'feedback', op: 'readAll' }
 //   POST { action: 'addAdmin', email } · { action: 'removeAdmin', email }   (master only)
+//   POST { action: 'updatePreview' } → how many confirmed users would get an update email
+//   POST { action: 'updateSend', subject, message, confirm: 'SEND' } → emails them (one each)
 import crypto from 'node:crypto'
 import { hasRedis, redis, userFromReq, body, deleteAccount, hashId, emailsUsed, emailLimit, masters, extraAdmins, roleOf, logSecurity } from './_lib.js'
+import { deliver } from './auth.js'
+import { updateEmail } from './_email.js'
 
 const DAY = 86400000
 
@@ -104,6 +108,30 @@ export default async function handler(req, res) {
       else return res.status(400).json({ error: 'bad_op' })
       await saveFeedback(list)
       return res.json({ ok: true, feedback: list.slice(0, 50), unread: list.filter((f) => !f.read).length })
+    }
+    if (b.action === 'updatePreview' || b.action === 'updateSend') {
+      // Everyone with a confirmed account, excluding admins.
+      const admins = new Set([...masters(), ...(await extraAdmins())])
+      const users = (await mget(await scanKeys('user:*'))).filter((u) => u && u.email && u.verified !== false)
+      const list = [...new Set(users.map((u) => String(u.email).toLowerCase()))].filter((e) => !admins.has(e))
+      const remaining = Math.max(0, emailLimit() - (await emailsUsed()))
+      if (b.action === 'updatePreview') return res.json({ count: list.length, remaining })
+      const subject = String(b.subject || '').trim().slice(0, 150)
+      const message = String(b.message || '').trim().slice(0, 4000)
+      if (!subject || !message) return res.status(400).json({ error: 'missing_text' })
+      if (String(b.confirm || '').trim() !== 'SEND') return res.status(400).json({ error: 'confirm_mismatch' })
+      if (list.length > remaining) return res.status(409).json({ error: 'over_limit', count: list.length, remaining })
+      if (list.length > 150) return res.status(409).json({ error: 'too_many', count: list.length })
+      const site = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')
+      const mail = updateEmail({ subject, message, site })
+      let sent = 0
+      let failed = 0
+      for (let i = 0; i < list.length; i += 10) {
+        const results = await Promise.allSettled(list.slice(i, i + 10).map((to) => deliver(to, mail)))
+        sent += results.filter((r) => r.status === 'fulfilled').length
+        failed += results.filter((r) => r.status === 'rejected').length
+      }
+      return res.json({ ok: true, sent, failed })
     }
     return res.status(400).json({ error: 'bad_action' })
   }

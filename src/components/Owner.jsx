@@ -240,6 +240,57 @@ function SecurityTab({ sec }) {
 }
 
 // Owner-only dashboard
+// Sends one update email to every confirmed user (not admins). Check the count first, then type SEND.
+function UpdateEmail({ state }) {
+  const [open, setOpen] = useState(false)
+  const [subject, setSubject] = useState('')
+  const [message, setMessage] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [info, setInfo] = useState(null)
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  const check = async () => {
+    setMsg(''); setBusy(true)
+    try { setInfo(await adminApi(state, 'POST', { action: 'updatePreview' })) } catch { setMsg('Couldn’t check the list.') }
+    setBusy(false)
+  }
+  const send = async () => {
+    setBusy(true); setMsg('')
+    try {
+      const r = await adminApi(state, 'POST', { action: 'updateSend', subject, message, confirm })
+      setMsg(`Sent to ${r.sent}${r.failed ? `, ${r.failed} failed` : ''}.`)
+      setConfirm(''); setInfo(null)
+    } catch (e) {
+      const why = {
+        over_limit: 'Not enough emails left this month. Wait for next month or upgrade EmailJS.',
+        too_many: 'More than 150 users. Sending to that many at once isn’t supported yet.',
+        missing_text: 'Add a subject and a message.',
+        confirm_mismatch: 'Type SEND to confirm.',
+      }
+      setMsg(why[e.message] || 'Couldn’t send.')
+    }
+    setBusy(false)
+  }
+  if (!open) return <button className="btn ghost block" onClick={() => setOpen(true)}>Send an update email to users</button>
+  return (
+    <div className="card tight stack">
+      <b>Send an update email</b>
+      <input className="input" placeholder="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
+      <textarea className="input" rows={6} placeholder="Message. Leave a blank line between paragraphs." value={message} onChange={(e) => setMessage(e.target.value)} style={{ resize: 'vertical' }} />
+      <button className="btn ghost block" disabled={busy} onClick={check}>Check who gets it</button>
+      {info && <div className="small">This goes to <b>{info.count}</b> users. {info.remaining} emails left this month.</div>}
+      {info && (
+        <>
+          <input className="input" placeholder="Type SEND to confirm" autoCapitalize="characters" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          <button className="btn block" disabled={busy || !subject.trim() || !message.trim() || confirm.trim() !== 'SEND'} onClick={send}>{busy ? 'Sending…' : `Send to ${info.count} users`}</button>
+        </>
+      )}
+      {msg && <div className="small accent">{msg}</div>}
+      <button className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => { setOpen(false); setInfo(null); setMsg('') }}>Close</button>
+    </div>
+  )
+}
+
 export function OwnerStats() {
   const { state } = useStore()
   const [d, setD] = useState(null)
@@ -262,6 +313,7 @@ export function OwnerStats() {
         <button className={tab === 'sec' ? 'on' : ''} onClick={() => setTab('sec')}>Security{d.security?.alerts24h ? <span className="alert-dot" aria-label={`${d.security.alerts24h} alerts`} /> : null}</button>
       </div>
       {note && <div className="small accent">{note}</div>}
+      {tab === 'stats' && <UpdateEmail state={state} />}
       {tab === 'stats' && (
         <>
           {d.emails && d.emails.used >= d.emails.limit * 0.8 && (

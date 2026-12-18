@@ -53,6 +53,24 @@ ${body}
 }
 
 // Sent once, right after someone confirms their account
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
+// A plain update for everyone. message: paragraphs separated by a blank line.
+export function updateEmail({ subject, message, site = '' }) {
+  const paras = message.split(/\n\s*\n/).map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:22px;color:#3d4752">${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('')
+  const body = `   <tr><td style="padding:30px 28px 6px">
+     <div style="font-size:24px;font-weight:800;color:${TEXT};margin:0 0 14px">${esc(subject)}</div>${paras}
+   </td></tr>
+   ${site ? `<tr><td align="center" style="padding:8px 28px 26px"><a href="${site}" style="display:inline-block;background:${LIME};color:${INK};font-weight:800;font-size:16px;text-decoration:none;padding:14px 28px;border-radius:12px">Open Athlete 12</a></td></tr>` : ''}
+   <tr><td style="padding:0 28px 28px;font-size:13px;line-height:19px;color:${MUTED}">Questions or ideas? Use <b>Help → Send feedback</b> in the app.</td></tr>
+`
+  return {
+    subject,
+    html: shell({ title: esc(subject), preheader: esc(message.slice(0, 90)), body, site }),
+    text: `${message}${site ? `\n\n${site}` : ''}`,
+  }
+}
+
 export function welcomeEmail(site = '') {
   const step = (n, title, text) => `<tr><td style="padding:0 0 14px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
       <td valign="top" style="width:30px"><div style="width:26px;height:26px;line-height:26px;border-radius:13px;background:${LIME};color:${INK};font-weight:800;font-size:13px;text-align:center">${n}</div></td>

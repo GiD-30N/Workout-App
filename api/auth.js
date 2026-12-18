@@ -46,7 +46,7 @@ const adminTokenFor = (id, email, mfa = true) => ({ token: signToken({ sub: id, 
 const siteUrl = () => process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')
 const sendEmail = (to, code, purpose) => deliver(to, codeEmail(code, purpose, siteUrl()))
 
-async function deliver(to, { subject, html, text, code = '' }) {
+export async function deliver(to, { subject, html, text, code = '' }) {
   if (emailjsReady()) {
     // EmailJS template: To = {{to_email}}, Subject = {{subject}}, Content = {{{message_html}}}
     const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
