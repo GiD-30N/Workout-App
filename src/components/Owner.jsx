@@ -271,13 +271,13 @@ function UpdateEmail({ state }) {
     }
     setBusy(false)
   }
-  if (!open) return <button className="btn ghost block" onClick={() => setOpen(true)}>Send an update email to users</button>
+  if (!open) return <button className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => setOpen(true)}>✉️ Send an update email</button>
   return (
     <div className="card tight stack">
       <b>Send an update email</b>
       <input className="input" placeholder="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
-      <textarea className="input" rows={6} placeholder="Message. Leave a blank line between paragraphs." value={message} onChange={(e) => setMessage(e.target.value)} style={{ resize: 'vertical' }} />
-      <button className="btn ghost block" disabled={busy} onClick={check}>Check who gets it</button>
+      <textarea className="input" rows={4} placeholder="Message. Leave a blank line between paragraphs." value={message} onChange={(e) => setMessage(e.target.value)} style={{ resize: 'vertical' }} />
+      <button className="btn ghost block" disabled={busy} onClick={check}>{busy ? 'Checking…' : 'Check who gets it'}</button>
       {info && <div className="small">This goes to <b>{info.count}</b> users. {info.remaining} emails left this month.</div>}
       {info && (
         <>
@@ -286,7 +286,7 @@ function UpdateEmail({ state }) {
         </>
       )}
       {msg && <div className="small accent">{msg}</div>}
-      <button className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => { setOpen(false); setInfo(null); setMsg('') }}>Close</button>
+      <button className="btn ghost block" onClick={() => { setOpen(false); setInfo(null); setMsg('') }}>Close</button>
     </div>
   )
 }
@@ -313,7 +313,6 @@ export function OwnerStats() {
         <button className={tab === 'sec' ? 'on' : ''} onClick={() => setTab('sec')}>Security{d.security?.alerts24h ? <span className="alert-dot" aria-label={`${d.security.alerts24h} alerts`} /> : null}</button>
       </div>
       {note && <div className="small accent">{note}</div>}
-      {tab === 'stats' && <UpdateEmail state={state} />}
       {tab === 'stats' && (
         <>
           {d.emails && d.emails.used >= d.emails.limit * 0.8 && (
@@ -335,6 +334,7 @@ export function OwnerStats() {
           <Bars title="Fitness level" data={d.levels} />
           <Bars title="Goal" data={Object.fromEntries(Object.entries(d.goals).map(([k, v]) => [GOALS.find((g) => g.id === k)?.label || k, v]))} />
           <div className="muted tiny">{d.workoutsTotal} workouts logged in total · {d.onboarded} finished setup · {d.pushSubs} with notifications on.</div>
+          <UpdateEmail state={state} />
         </>
       )}
       {tab === 'users' && (
