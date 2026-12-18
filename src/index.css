@@ -278,7 +278,7 @@ a.btn { text-decoration: none; color: inherit; }
 
 /* /admin: orange theme so it can't be mistaken for the athlete app */
 .admin-theme { --accent: #ff8a3d; --accent-ink: #1a0d03; min-height: 100vh; background: radial-gradient(120% 60% at 50% -10%, rgba(255,138,61,.16), transparent 60%), var(--bg); }
-.admin-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: calc(var(--safe-top) + 10px) 18px 10px; background: rgba(255,138,61,.12); border-bottom: 1px solid rgba(255,138,61,.35); color: #ffb37a; }
+.admin-bar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 10px; padding: calc(var(--safe-top) + 10px) 18px 10px; background: #281d18; border-bottom: 1px solid rgba(255,138,61,.35); color: #ffb37a; isolation: isolate; }
 .admin-badge { background: #ff8a3d; color: #1a0d03; font-weight: 900; letter-spacing: .14em; font-size: 12px; padding: 4px 10px; border-radius: 6px; }
 
 .warn-text { color: #ff8a5c; margin-top: 4px; }
