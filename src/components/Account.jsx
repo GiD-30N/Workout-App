@@ -1,10 +1,38 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useStore } from '../lib/store'
 import { authApi, pullAccount, pushAccount, hasProgress, authErrorText } from '../lib/sync'
 import { fmtDateTime } from '../lib/date'
 import { disablePush } from '../lib/push'
 import { listPhotos, deletePhoto } from '../lib/photos'
 import Icon3D from './Icons3D'
+
+const GOOGLE_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
+
+// "Continue with Google" button. Renders nothing until VITE_GOOGLE_CLIENT_ID is set.
+function GoogleSignIn({ onCredential }) {
+  const ref = useRef(null)
+  const cb = useRef(onCredential)
+  cb.current = onCredential
+  useEffect(() => {
+    if (!GOOGLE_ID || !ref.current) return
+    let cancelled = false
+    const draw = () => {
+      if (cancelled || !window.google?.accounts?.id || !ref.current) return
+      window.google.accounts.id.initialize({ client_id: GOOGLE_ID, callback: (r) => cb.current(r.credential) })
+      ref.current.innerHTML = ''
+      window.google.accounts.id.renderButton(ref.current, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', width: Math.min(400, ref.current.offsetWidth || 320) })
+    }
+    if (window.google?.accounts?.id) draw()
+    else {
+      let s = document.querySelector('script[data-gsi]')
+      if (!s) { s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.dataset.gsi = '1'; document.head.appendChild(s) }
+      s.addEventListener('load', draw)
+    }
+    return () => { cancelled = true }
+  }, [])
+  if (!GOOGLE_ID) return null
+  return <div ref={ref} style={{ display: 'flex', justifyContent: 'center', minHeight: 44 }} />
+}
 
 function PasswordInput({ value, onChange, placeholder = 'Password', autoComplete = 'current-password' }) {
   const [show, setShow] = useState(false)
@@ -144,6 +172,12 @@ export function AuthForm({ initial = 'signup', admin = false }) {
         {inline && <p className="muted small" style={{ margin: '6px 0 0' }}>{inline}</p>}
       </div>
 
+      {(mode === 'signup' || mode === 'login') && !admin && GOOGLE_ID && (
+        <>
+          <GoogleSignIn onCredential={(credential) => run(async () => finish(await authApi('google', { credential })))} />
+          <div className="small muted" style={{ textAlign: 'center' }}>or with email</div>
+        </>
+      )}
       {(mode === 'signup' || mode === 'login' || mode === 'forgot') && (
         <input className="input" type="email" inputMode="email" autoComplete="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
       )}

@@ -109,11 +109,38 @@ async function consumeCode(id, email, code, purpose) {
 
 const goodPassword = (pw) => typeof pw === 'string' && pw.length >= 8 && pw.length <= 200
 
+// Google sign-in. Google has already confirmed the email, so no code is sent.
+// Admins are refused here: they keep the password plus emailed code.
+async function googleSignIn(req, res, b) {
+  const clientId = process.env.GOOGLE_CLIENT_ID
+  if (!clientId) return res.status(503).json({ error: 'not_configured', missing: 'google' })
+  if (!(await allow(`google:${ipOf(req)}`, 30, 900))) return res.status(429).json({ error: 'too_many_logins' })
+  const credential = String(b.credential || '')
+  if (!credential || credential.length > 4000) return res.status(400).json({ error: 'bad_google' })
+  const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`)
+  if (!r.ok) return res.status(401).json({ error: 'bad_google' })
+  const info = await r.json()
+  const issuerOk = info.iss === 'accounts.google.com' || info.iss === 'https://accounts.google.com'
+  if (info.aud !== clientId || !issuerOk || String(info.email_verified) !== 'true' || !info.email) return res.status(401).json({ error: 'bad_google' })
+  const email = String(info.email).trim().toLowerCase()
+  if (!EMAIL_RE.test(email) || email.length > 200) return res.status(400).json({ error: 'bad_email' })
+  if (await roleOf(email)) return res.status(403).json({ error: 'admin_password' })
+  const id = hashId(email)
+  const user = await getUser(id)
+  await putUser(id, { ...user, email, verified: true, verifiedAt: user?.verifiedAt || new Date().toISOString(), createdAt: user?.createdAt || new Date().toISOString(), google: true })
+  // welcome email, once — a failure here never blocks sign-in
+  if (!user?.welcomed && emailReady() && (await emailsUsed()) < emailLimit() - 50) {
+    try { await deliver(email, welcomeEmail(siteUrl())); await putUser(id, { ...(await getUser(id)), welcomed: true }) } catch (e) { console.error('welcome email failed', e.message) }
+  }
+  return res.json(tokenFor(id, email))
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' })
   if (!hasRedis()) return res.status(503).json({ error: 'not_configured', missing: 'database' })
   const b = body(req)
+  if (b.action === 'google') return googleSignIn(req, res, b)
   const email = String(b.email || '').trim().toLowerCase()
   if (!EMAIL_RE.test(email) || email.length > 200) return res.status(400).json({ error: 'bad_email' })
   const id = hashId(email)
