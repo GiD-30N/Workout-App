@@ -34,7 +34,7 @@ export function useInstallPrompt() {
 // notification (Android; iPhone uses the Clock timer instead). Needs
 // notification permission — given in Help or by turning on reminders.
 export function useBackgroundTimerAlert(timer) {
-  const endAt = timer && timer.pausedLeft == null ? timer.endAt : null
+  const endAt = timer && timer.pausedLeft == null && !timer.iphone && !timer.sent ? timer.endAt : null
   const kind = timer?.kind
   useEffect(() => {
     if (!endAt || isIOS() || !('serviceWorker' in navigator) || typeof Notification === 'undefined') return

@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { beep } from '../lib/sound'
 import { fmtDuration } from '../lib/date'
 import { Icon, useTick } from './ui'
+import { IPhoneStatus } from './IPhoneTimer'
 import { useStore } from '../lib/store'
+import { autoIPhoneTimer, AUTO_MIN_INTERVAL_PHASE } from '../lib/iphone'
 
 // Bottom card for rest periods and timed holds.
 // Uses an end timestamp, so it stays correct if the phone locks.
-export function RestTimer({ timer, onFinish, onAdd, onSkip }) {
+export function RestTimer({ timer, onFinish, onAdd, onSkip, onNeedSetup }) {
   useTick(250)
   const fired = useRef(false)
   const left = Math.max(0, (timer.endAt - Date.now()) / 1000)
@@ -35,6 +37,7 @@ export function RestTimer({ timer, onFinish, onAdd, onSkip }) {
           <div className="muted tiny">{timer.label}</div>
         </div>
         <div className="row" style={{ gap: 6 }}>
+          <IPhoneStatus sent={timer.iphone} onNeedSetup={onNeedSetup} />
           {timer.kind === 'rest' && <button className="btn sm" onClick={onAdd}>+15</button>}
           <button className="btn sm" onClick={onSkip}>{timer.kind === 'hold' ? 'Done' : 'Skip'}</button>
         </div>
@@ -58,7 +61,7 @@ function buildPhases(cfg) {
 }
 
 // Full-screen work/rest interval timer (intervals, 4×4, repeated sprints, runs)
-export function IntervalTimer({ cfg, title, onClose, onComplete, saved, onSave }) {
+export function IntervalTimer({ cfg, title, onClose, onComplete, onNeedSetup, saved, onSave }) {
   const phases = useMemo(() => buildPhases(cfg), [cfg])
   const total = phases.reduce((a, p) => a + p.dur, 0)
   // When `saved`/`onSave` are given (guided mode) the timer survives leaving the app
@@ -71,7 +74,9 @@ export function IntervalTimer({ cfg, title, onClose, onComplete, saved, onSave }
   const setPausedAt = (v) => (onSave ? onSave({ pausedAt: v }) : setLocalPausedAt(v))
   const setPausedMs = (fn) => (onSave ? onSave({ pausedMs: fn(pausedMs) }) : setLocalPausedMs(fn))
   const lastIdx = useRef(-1)
+  const [sentIdx, setSentIdx] = useState(null)
   const { state } = useStore()
+  const iphoneOn = !!state.settings?.shortcutReady
   useTick(250)
 
   const now = pausedAt ?? Date.now()
@@ -92,9 +97,18 @@ export function IntervalTimer({ cfg, title, onClose, onComplete, saved, onSave }
       if (done) beep(3, 990)
       else {
         beep(1, phases[idx].kind === 'work' ? 990 : 660)
+        // Hand long phases (4×4 rounds, set rests, runs) to the iPhone Clock automatically
+        // Don't re-send a phase that was already handed over (e.g. after iOS reloads the app)
+        const already = saved ? saved.sentIdx === idx : false
+        if (!already && phases[idx].dur >= AUTO_MIN_INTERVAL_PHASE && phases[idx].kind !== 'ready' && !pausedAt && document.visibilityState === 'visible') {
+          if (autoIPhoneTimer(state.settings, left)) {
+            setSentIdx(idx)
+            onSave && onSave({ sentIdx: idx })
+          }
+        } else if (already) setSentIdx(idx)
       }
     }
-  }, [idx, done, phases])
+  }, [idx, done, phases, left, pausedAt, state.settings, saved, onSave])
 
   const togglePause = () => {
     if (pausedAt) {
@@ -127,6 +141,9 @@ export function IntervalTimer({ cfg, title, onClose, onComplete, saved, onSave }
             <div className="h2" style={{ textAlign: 'center' }}>{cur.label}</div>
             {cur.tag && <div className="muted">{cur.tag}</div>}
             {pausedAt && <div className="chip accent">Paused</div>}
+            <div style={{ marginTop: 10 }}>
+              <IPhoneStatus sent={sentIdx === idx} onNeedSetup={onNeedSetup} />
+            </div>
           </>
         )}
       </div>
@@ -140,7 +157,7 @@ export function IntervalTimer({ cfg, title, onClose, onComplete, saved, onSave }
         </div>
       )}
       <p className="muted tiny" style={{ textAlign: 'center', marginTop: 10 }}>
-        The timer keeps counting if you leave the app.
+        {iphoneOn ? 'Each phase starts your iPhone timer automatically, so it rings even when locked. Come back to the app to start the next phase.' : 'The timer keeps counting if you leave the app.'}
       </p>
     </div>
   )

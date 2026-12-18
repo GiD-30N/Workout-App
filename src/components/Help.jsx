@@ -4,12 +4,12 @@ import { GUIDES } from '../data/guides'
 import { ymd } from '../lib/date'
 import { Icon, Md, Sheet } from './ui'
 import Icon3D from './Icons3D'
+import { IPhoneTimerSetup } from './IPhoneTimer'
 import { Reminders } from './Cloud'
 import ProfileForm from './ProfileForm'
 import ScheduleForm from './ScheduleForm'
 import { InstallCard, AndroidTimerAlerts } from './Install'
-import { isAndroid } from '../lib/device'
-import { isIOS } from '../lib/iphone'
+import { isIOS, isAndroid } from '../lib/device'
 import { FeedbackForm } from './Owner'
 import { scheduleOf } from '../lib/programme'
 import { DeleteAccount, LogoutButton } from './Account'
@@ -18,6 +18,7 @@ export default function Help({ guideId, setGuideId, onReplay }) {
   const { state, replaceAll } = useStore()
   const [msg, setMsg] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
+  const [setup, setSetup] = useState(false)
   const [sheet, setSheet] = useState(null)
   const fileRef = useRef(null)
   const guide = GUIDES.find((g) => g.id === guideId)
@@ -108,7 +109,7 @@ export default function Help({ guideId, setGuideId, onReplay }) {
         <Row icon="target" title="Your details" sub={detailsSub} onClick={() => setSheet('profile')} />
         <Row icon="calendar" title="Training schedule" sub={`${sc.days} days a week · ${sc.trainDays.map((d) => DAY[d]).join(', ')}`} onClick={() => setSheet('schedule')} />
         <Row icon="bell" title="Workout reminders" sub={remSub} onClick={() => setSheet('rem')} />
-        {isIOS() && <p className="muted" style={{ margin: '4px 4px 12px', fontSize: 13 }}>Keep the app open during rests. Timers sound when you're in the app.</p>}
+        {isIOS() && <Row icon="stopwatch" title="Lock-screen timer" sub={state.settings?.clockTimers ? 'On · timers also ring on the Clock app' : state.settings?.shortcutReady ? 'Off · timers stay in the app' : 'Optional · set up in about a minute'} onClick={() => setSetup(true)} />}
         {isAndroid() && <Row icon="stopwatch" title="Timer alerts" sub="Get alerted when a rest ends" onClick={() => setSheet('alerts')} />}
       </Group>
 
@@ -131,6 +132,7 @@ export default function Help({ guideId, setGuideId, onReplay }) {
       {sheet === 'schedule' && <Sheet onClose={close}><SheetTitle>Training schedule</SheetTitle><ScheduleForm /><button className="btn primary block" style={{ marginTop: 14 }} disabled={(p.trainDays?.length ?? sc.days) !== sc.days} onClick={close}>Done</button></Sheet>}
       {sheet === 'rem' && <Sheet onClose={close}><Reminders /></Sheet>}
       {sheet === 'alerts' && <Sheet onClose={close}><AndroidTimerAlerts /></Sheet>}
+      {setup && <Sheet onClose={() => setSetup(false)}><IPhoneTimerSetup /></Sheet>}
       {sheet === 'guides' && (
         <Sheet onClose={close}>
           <SheetTitle>How to use the app</SheetTitle>

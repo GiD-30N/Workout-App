@@ -4,8 +4,10 @@ import { WARMUP, COOLDOWN } from '../data/sessions'
 import { METRICS, TEST_FLOW, QUICK_TEST_FLOW, metricIssue } from '../data/tests'
 import { fmtDuration, fmtRest } from '../lib/date'
 import { beep, unlockAudio } from '../lib/sound'
+import { autoIPhoneTimer } from '../lib/iphone'
 import { Icon, Badge, useTick } from './ui'
 import { IntervalTimer } from './Timers'
+import { IPhoneStatus } from './IPhoneTimer'
 import Icon3D from './Icons3D'
 import ExerciseDemo from './ExerciseDemo'
 import { LADDERS } from '../data/ladders'
@@ -57,7 +59,7 @@ export function buildSteps(plan, isTest, quick = false) {
 }
 
 // ---------- countdown (timed items, holds, rests) ----------
-function Countdown({ step, stepIndex, autoStart, onDone }) {
+function Countdown({ step, stepIndex, autoStart, onDone, onNeedSetup }) {
   // Timer state is saved with the workout (state.active.timer), so leaving the app,
   // locking the phone or iOS reloading the page never resets it.
   const { state, update } = useStore()
@@ -65,6 +67,7 @@ function Countdown({ step, stepIndex, autoStart, onDone }) {
   const endAt = saved?.endAt ?? null
   const pausedLeft = saved?.pausedLeft ?? null
   const total = saved?.total ?? step.secs
+  const sent = !!saved?.sent
   const fired = useRef(false)
   useTick(250, !!endAt)
 
@@ -73,7 +76,8 @@ function Countdown({ step, stepIndex, autoStart, onDone }) {
   const start = (secs = step.secs) => {
     unlockAudio()
     // Every timer goes to the iPhone Clock (if set up), so it rings even when locked
-    setTimer({ endAt: Date.now() + secs * 1000, pausedLeft: null, total: secs })
+    const handed = autoIPhoneTimer(state.settings, secs, step.kind === 'rest' ? 'rest' : '')
+    setTimer({ endAt: Date.now() + secs * 1000, pausedLeft: null, total: secs, sent: handed })
   }
 
   useEffect(() => {
@@ -111,6 +115,7 @@ function Countdown({ step, stepIndex, autoStart, onDone }) {
           {step.kind === 'rest' && (
             <button className="btn grow" onClick={() => setTimer({ ...saved, endAt: endAt + 15000, total: total + 15 })}>+15 s</button>
           )}
+          <IPhoneStatus sent={sent} onNeedSetup={onNeedSetup} />
         </div>
       )}
     </>
@@ -201,7 +206,7 @@ function RepCounter({ step, active, workouts, onDone }) {
 }
 
 // ---------- the player ----------
-export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish, onLevel }) {
+export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish, onNeedSetup, onLevel }) {
   const { state, update } = useStore()
   const active = state.active
   const steps = useMemo(() => buildSteps(plan, isTest, !!active?.quick), [plan, isTest, active?.quick])
@@ -251,7 +256,7 @@ export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish,
     case 'hold':
     case 'rest':
       body = (
-        <Countdown key={i} step={step} stepIndex={i} autoStart={step.kind === 'rest'} onDone={() => (step.kind === 'rest' ? go(i + 1) : complete())} />
+        <Countdown key={i} step={step} stepIndex={i} autoStart={step.kind === 'rest'} onNeedSetup={onNeedSetup} onDone={() => (step.kind === 'rest' ? go(i + 1) : complete())} />
       )
       break
     case 'reps':
@@ -389,6 +394,7 @@ export default function GuidedPlayer({ plan, isTest, point, onOpenLib, onFinish,
           saved={state.active.interval}
           onSave={(t) => patch((a) => ({ interval: { ...a.interval, ...t } }))}
           onComplete={() => { patch(() => ({ interval: null })); complete() }}
+          onNeedSetup={onNeedSetup}
         />
       )}
     </div>
